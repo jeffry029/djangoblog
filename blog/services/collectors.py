@@ -25,9 +25,7 @@ from djangoblog.utils import cache, sanitize_html
 
 
 logger = logging.getLogger(__name__)
-AIHOT_URL = 'https://aihot.virxact.com/'
-# The regular feed contains summaries only; the full feed inlines content for
-# items that AI HOT explicitly allows to be redistributed.
+AIHOT_URL = 'https://aihot.news/'
 AIHOT_FEED_URL = urljoin(AIHOT_URL, 'feed/full.xml')
 DEFAULT_COLLECTOR_PROXY_URL = 'http://127.0.0.1:7890'
 DEFAULT_LLM_USER_AGENT = 'curl/8.5.0'

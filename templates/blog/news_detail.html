@@ -53,13 +53,13 @@
                     {% endif %}
                 </section>
 
-                <div class="entry-content max-w-none" itemprop="articleBody">
-                    <div class="editorial-article-body article prose prose-slate dark:prose-invert max-w-none">
-                        {% if news_content_html %}
+                {% if news_content_html %}
+                    <div class="entry-content max-w-none" itemprop="articleBody">
+                        <div class="editorial-article-body article prose prose-slate dark:prose-invert max-w-none">
                             {{ news_content_html }}
-                        {% endif %}
+                        </div>
                     </div>
-                </div>
+                {% endif %}
 
                 {% if news_item.tags %}
                     <div class="mt-8 flex flex-wrap gap-2 border-t border-border/30 pt-6">

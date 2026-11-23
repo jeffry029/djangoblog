@@ -9,7 +9,6 @@ from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
-from django.utils.html import strip_tags
 from django.utils.timezone import now
 from django.utils import translation
 from django.utils.translation import gettext_lazy as _
@@ -416,18 +415,12 @@ class NewsItem(models.Model):
     def get_absolute_url(self):
         return reverse('blog:news_detail', kwargs={'news_id': self.id})
 
-    def has_detail_content(self):
-        return bool(strip_tags(self.content or '').strip())
-
-    def get_display_url(self):
-        return self.get_absolute_url() if self.has_detail_content() else self.source_url
-
     def get_aihot_url(self):
         try:
             hostname = (urlparse(self.source_url).hostname or '').lower()
         except ValueError:
             return ''
-        return self.source_url if hostname == 'aihot.virxact.com' else ''
+        return self.source_url if hostname in {'aihot.news', 'aihot.virxact.com'} else ''
 
     def get_original_url(self):
         return self.original_url or ('' if self.get_aihot_url() else self.source_url)

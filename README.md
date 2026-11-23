@@ -120,14 +120,16 @@ python scripts/export_mysql_to_sqlite.py --sqlite-path /root/project/djangoblog/
 
 AI 快讯当前抓取：
 
-- `https://aihot.virxact.com/feed/full.xml`
+- `https://aihot.news/feed/full.xml`
 
 流程更轻量：
 
 1. 拉取 AI HOT 官方精选 RSS
 2. 提取标题、AI 摘要、正文、原文链接和 AI HOT permalink
 3. 清理正文 HTML 后写入 `NewsItem`
-4. 有正文时进入站内详情；旧数据或无正文时继续跳转采集到的外部地址
+4. 统一进入站内详情，有正文时展示正文，缺正文时展示可用摘要，并保留来源链接
+
+全文 RSS 只对部分条目提供 `content:encoded`。公开转载范围以 [AIHOT 使用规则](https://aihot.news/terms) 和原始内容授权为准。
 
 ## 环境变量
 

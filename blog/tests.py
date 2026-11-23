@@ -329,19 +329,25 @@ class NewsFeatureTest(TestCase):
             f'href="{visible_item.get_absolute_url()}" target="_blank"',
         )
 
-    def test_news_without_content_keeps_collected_external_link(self):
+    def test_summary_only_news_uses_local_detail_from_list_and_search(self):
         item = NewsItem.objects.create(
             title="Summary only news",
             summary="Summary only.",
-            content="<p> </p>",
-            source_url="https://aihot.virxact.com/items/summary-only",
+            source_url="https://aihot.news/items/summary-only",
         )
 
-        response = self.client.get(reverse("blog:news"))
+        for url in (reverse("blog:news"), f'{reverse("search")}?q=Summary'):
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertContains(response, f'href="{item.get_absolute_url()}"')
+                self.assertNotContains(response, f'href="{item.source_url}"')
 
-        self.assertEqual(item.get_display_url(), item.source_url)
+        response = self.client.get(item.get_absolute_url())
+        self.assertContains(response, item.summary)
         self.assertContains(response, f'href="{item.source_url}"')
-        self.assertContains(response, 'target="_blank" rel="noopener nofollow"')
+        self.assertNotContains(response, 'itemprop="articleBody"')
+        self.assertEqual(item.get_aihot_url(), item.source_url)
+        self.assertEqual(item.get_original_url(), '')
 
     def test_news_detail_displays_collected_content_and_source_links(self):
         item = NewsItem.objects.create(
@@ -372,7 +378,7 @@ class NewsFeatureTest(TestCase):
 
         self.assertEqual(item.get_original_url(), item.source_url)
         self.assertEqual(item.get_aihot_url(), '')
-        self.assertEqual(item.get_display_url(), item.source_url)
+        self.assertContains(self.client.get(item.get_absolute_url()), item.source_url)
 
     def test_hidden_news_detail_returns_404(self):
         item = NewsItem.objects.create(
@@ -459,7 +465,7 @@ class NewsFeatureTest(TestCase):
             type="a",
             status="p",
         )
-        NewsItem.objects.create(
+        news_item = NewsItem.objects.create(
             title="Python 3.14 发布",
             source_url="https://example.com/python-news",
             source_url_hash="python-news",
@@ -472,8 +478,7 @@ class NewsFeatureTest(TestCase):
         self.assertContains(response, "<mark>Python</mark>", html=False)
         self.assertContains(response, "性能调优实践")
         self.assertContains(response, "3.14 发布")
-        self.assertContains(response, 'href="https://example.com/python-news"')
-        self.assertContains(response, 'target="_blank" rel="noopener nofollow"')
+        self.assertContains(response, f'href="{news_item.get_absolute_url()}"')
 
 
 class SearchHighlightTest(TestCase):

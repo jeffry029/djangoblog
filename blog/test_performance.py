@@ -131,3 +131,58 @@ class PerformanceOptimizationsTest(BaseTestCase):
             ip_address='203.0.113.55',
         )
         self.assertEqual(stat.visit_count, 2)
+
+    def test_video_embed_enhances_direct_iframe_thumb_and_fallback_links(self):
+        from blog.services.video_embed import enhance_video_links_html
+
+        mp4_html = enhance_video_links_html(
+            '<p><a href="https://cdn.example.com/demo.mp4">视频</a></p>',
+            fallback_title='推理加速演示',
+        )
+        self.assertIn('<video ', mp4_html)
+        self.assertIn('controls=', mp4_html)
+        self.assertIn('相关视频：推理加速演示', mp4_html)
+
+        yt_html = enhance_video_links_html(
+            '<p><a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ">视频</a></p>',
+            fallback_title='架构分享',
+        )
+        self.assertIn('youtube-nocookie.com/embed/dQw4w9WgXcQ', yt_html)
+
+        thumb_html = enhance_video_links_html(
+            '<p><a href="https://pbs.twimg.com/amplify_video_thumb/123/img/abc.jpg">视频</a></p>',
+            fallback_title='Gemini 4 证明演示',
+        )
+        self.assertIn('editorial-video-thumb-card', thumb_html)
+        self.assertIn('<img', thumb_html)
+        self.assertIn('相关视频：Gemini 4 证明演示', thumb_html)
+
+        ext_html = enhance_video_links_html(
+            '<p><a href="https://x.com/demo/status/12345">视频</a></p>',
+            fallback_title='发布会片段',
+        )
+        self.assertIn('editorial-video-link-card', ext_html)
+        self.assertIn('相关视频：发布会片段', ext_html)
+
+    def test_index_list_caches_only_current_page_slice(self):
+        from django.utils.translation import get_language
+        from djangoblog.utils import get_blog_setting
+
+        get_blog_setting()
+        for i in range(15):
+            Article.objects.create(
+                title=f'分页测试文章 {i}',
+                body=f'正文内容 {i}',
+                author=self.user,
+                category=self.category,
+                status='p',
+                type='a',
+            )
+        cache.clear()
+        response = self.client.get('/')
+        self.assertEqual(response.status_code, 200)
+        lang = get_language() or 'default'
+        cached_page = cache.get(f'index_1_{lang}_p10_v2')
+        self.assertIsNotNone(cached_page)
+        self.assertEqual(len(cached_page), 10)
+        self.assertEqual(cache.get(f'index_{lang}_count_v2'), Article.objects.filter(type='a', status='p').count())

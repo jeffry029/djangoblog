@@ -127,8 +127,13 @@ class NewsDetailView(DetailView):
         context['seo_title'] = f'{self.object.title} | {blog_setting.get_site_name()}'
         context['seo_description'] = self.object.summary
         context['seo_keywords'] = f'{self.object.tags},{blog_setting.site_keywords}'
+        from blog.services.video_embed import enhance_video_links_html
+
         context['news_content_html'] = mark_safe(
-            sanitize_html(self.object.content)
+            enhance_video_links_html(
+                sanitize_html(self.object.content),
+                fallback_title=self.object.title,
+            )
         )
         context['linktype'] = LinkShowType.P
         return context

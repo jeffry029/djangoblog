@@ -849,6 +849,143 @@ body[data-color-scheme="teal"] {
     @apply rounded-xl border border-border bg-card p-4 transition-colors hover:border-primary-500/50 hover:bg-secondary/40;
   }
 
+  /* 视频播放器与兼容视频卡片 */
+  .editorial-video-card {
+    display: block;
+    margin: 1.5rem 0;
+    overflow: hidden;
+    border-radius: 0.875rem;
+    border: 1px solid rgb(var(--border));
+    background: rgb(var(--secondary) / 0.55);
+    text-decoration: none !important;
+    transition: border-color 180ms ease, box-shadow 180ms ease;
+  }
+
+  .editorial-video-card:hover {
+    border-color: rgb(var(--primary) / 0.55);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .editorial-video-stage {
+    background: #020617;
+  }
+
+  .editorial-video-player {
+    display: block;
+    width: 100%;
+    max-height: 520px;
+    background: #020617;
+  }
+
+  .editorial-video-frame {
+    position: relative;
+    width: 100%;
+    padding-top: 56.25%;
+    background: #020617;
+  }
+
+  .editorial-video-frame iframe {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+  }
+
+  .editorial-video-thumb-wrap {
+    position: relative;
+    display: block;
+    background: #0f172a;
+    overflow: hidden;
+  }
+
+  .editorial-video-thumb-img {
+    display: block;
+    width: 100%;
+    max-height: 420px;
+    object-fit: cover;
+    margin: 0 !important;
+    cursor: pointer !important;
+  }
+
+  .editorial-video-play-badge {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    border-radius: 9999px;
+    background: rgba(15, 23, 42, 0.78);
+    color: #ffffff;
+    border: 2px solid rgba(255, 255, 255, 0.85);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+    transition: transform 180ms ease, background-color 180ms ease;
+  }
+
+  .editorial-video-thumb-card:hover .editorial-video-play-badge {
+    transform: translate(-50%, -50%) scale(1.08);
+    background: rgb(var(--primary));
+  }
+
+  .editorial-video-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.8rem 1rem;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .editorial-video-title {
+    font-weight: 600;
+    color: rgb(var(--foreground));
+  }
+
+  .editorial-video-ext {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: rgb(var(--primary));
+    white-space: nowrap;
+  }
+
+  .editorial-video-link-card {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.9rem 1.1rem;
+  }
+
+  .editorial-video-play-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.4rem;
+    height: 2.4rem;
+    flex-shrink: 0;
+    border-radius: 9999px;
+    background: rgb(var(--primary) / 0.14);
+    color: rgb(var(--primary));
+  }
+
+  .editorial-video-link-body {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    flex: 1;
+    gap: 0.15rem;
+  }
+
+  .editorial-video-host {
+    font-size: 0.75rem;
+    color: rgb(var(--muted-foreground));
+  }
+
   [data-theme="dark"] .text-primary-600,
   [data-theme="dark"] .editorial-nav-link.is-active,
   [data-theme="dark"] .editorial-chip,
@@ -3137,126 +3274,142 @@ img[loading="lazy"][src] {
   animation: slideInRight 0.3s ease-out;
 }
 
-/* ==================== Pygments 代码高亮兼容 ==================== */
-.codehilite {
-  @apply rounded-lg overflow-x-auto mb-4;
-  background-color: #f9f9f9;
-  border: 1px solid #e1e4e8;
-  /* 移动端优化 */
+/* ==================== Pygments 代码高亮（全主题统一深色高对比卡片） ==================== */
+.codehilite,
+[data-theme="dark"] .codehilite {
+  @apply rounded-xl overflow-x-auto my-6;
+  background-color: #0f172a !important;
+  border: 1px solid #1e293b !important;
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.35);
   max-width: 100%;
   -webkit-overflow-scrolling: touch;
 }
 
-/* 深色模式 - Pygments代码高亮 */
-[data-theme="dark"] .codehilite {
-  background-color: #1e1e1e !important;
-  border-color: #30363d;
-}
-
-.codehilite pre {
-  @apply m-0;
-  background-color: transparent;
-  /* 移动端字号优化 */
-  @apply text-sm md:text-base;
-  /* 确保内容不会溢出 */
+.codehilite pre,
+[data-theme="dark"] .codehilite pre,
+.editorial-article-body pre,
+[data-theme="dark"] .editorial-article-body pre {
+  margin: 0 !important;
+  padding: 1.15rem 1.35rem !important;
+  background-color: #0f172a !important;
+  color: #e2e8f0 !important;
+  border: none !important;
+  border-radius: 0.75rem;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.875rem !important;
+  line-height: 1.7 !important;
   white-space: pre;
   overflow-x: auto;
 }
 
-[data-theme="dark"] .codehilite pre {
-  color: #d4d4d4 !important;
-  border: none !important;
-  background: transparent !important;
+.editorial-article-body > pre {
+  margin: 1.5rem 0 !important;
+  border: 1px solid #1e293b !important;
+  box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.35);
 }
 
-[data-theme="dark"] .codehilite code {
-  color: #d4d4d4 !important;
+.codehilite code,
+[data-theme="dark"] .codehilite code,
+.editorial-article-body pre code,
+[data-theme="dark"] .editorial-article-body pre code {
+  color: #e2e8f0 !important;
   background-color: transparent !important;
-  /* 移动端字号 */
-  @apply text-sm md:text-base;
-}
-
-.codehilite code {
-  /* 移动端字号 */
-  @apply text-sm md:text-base;
+  padding: 0 !important;
+  border: none !important;
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace !important;
+  font-size: 0.875rem !important;
+  line-height: 1.7 !important;
   display: block;
 }
 
-/* 深色模式 - Pygments Token 颜色覆盖（VS Code Dark+ 风格） */
-[data-theme="dark"] .codehilite .hll { background-color: #49483e !important; }
-[data-theme="dark"] .codehilite .c { color: #6a9955 !important; } /* Comment */
-[data-theme="dark"] .codehilite .err { color: #f48771 !important; } /* Error */
-[data-theme="dark"] .codehilite .k { color: #c586c0 !important; } /* Keyword */
-[data-theme="dark"] .codehilite .l { color: #ce9178 !important; } /* Literal */
-[data-theme="dark"] .codehilite .n { color: #9cdcfe !important; } /* Name */
-[data-theme="dark"] .codehilite .o { color: #d4d4d4 !important; } /* Operator */
-[data-theme="dark"] .codehilite .p { color: #d4d4d4 !important; } /* Punctuation */
-[data-theme="dark"] .codehilite .ch { color: #6a9955 !important; } /* Comment.Hashbang */
-[data-theme="dark"] .codehilite .cm { color: #6a9955 !important; } /* Comment.Multiline */
-[data-theme="dark"] .codehilite .cp { color: #c586c0 !important; } /* Comment.Preproc */
-[data-theme="dark"] .codehilite .cpf { color: #6a9955 !important; } /* Comment.PreprocFile */
-[data-theme="dark"] .codehilite .c1 { color: #6a9955 !important; } /* Comment.Single */
-[data-theme="dark"] .codehilite .cs { color: #6a9955 !important; } /* Comment.Special */
-[data-theme="dark"] .codehilite .gd { color: #f48771 !important; } /* Generic.Deleted */
-[data-theme="dark"] .codehilite .ge { font-style: italic !important; } /* Generic.Emph */
-[data-theme="dark"] .codehilite .gr { color: #f48771 !important; } /* Generic.Error */
-[data-theme="dark"] .codehilite .gh { color: #4ec9b0 !important; font-weight: bold !important; } /* Generic.Heading */
-[data-theme="dark"] .codehilite .gi { color: #b5cea8 !important; } /* Generic.Inserted */
-[data-theme="dark"] .codehilite .go { color: #808080 !important; } /* Generic.Output */
-[data-theme="dark"] .codehilite .gp { color: #808080 !important; font-weight: bold !important; } /* Generic.Prompt */
-[data-theme="dark"] .codehilite .gs { font-weight: bold !important; } /* Generic.Strong */
-[data-theme="dark"] .codehilite .gu { color: #4ec9b0 !important; font-weight: bold !important; } /* Generic.Subheading */
-[data-theme="dark"] .codehilite .gt { color: #f48771 !important; } /* Generic.Traceback */
-[data-theme="dark"] .codehilite .kc { color: #569cd6 !important; } /* Keyword.Constant */
-[data-theme="dark"] .codehilite .kd { color: #569cd6 !important; } /* Keyword.Declaration */
-[data-theme="dark"] .codehilite .kn { color: #c586c0 !important; } /* Keyword.Namespace */
-[data-theme="dark"] .codehilite .kp { color: #569cd6 !important; } /* Keyword.Pseudo */
-[data-theme="dark"] .codehilite .kr { color: #569cd6 !important; } /* Keyword.Reserved */
-[data-theme="dark"] .codehilite .kt { color: #4ec9b0 !important; } /* Keyword.Type */
-[data-theme="dark"] .codehilite .ld { color: #ce9178 !important; } /* Literal.Date */
-[data-theme="dark"] .codehilite .m { color: #b5cea8 !important; } /* Literal.Number */
-[data-theme="dark"] .codehilite .s { color: #ce9178 !important; } /* Literal.String */
-[data-theme="dark"] .codehilite .na { color: #9cdcfe !important; } /* Name.Attribute */
-[data-theme="dark"] .codehilite .nb { color: #dcdcaa !important; } /* Name.Builtin */
-[data-theme="dark"] .codehilite .nc { color: #4ec9b0 !important; } /* Name.Class */
-[data-theme="dark"] .codehilite .no { color: #4ec9b0 !important; } /* Name.Constant */
-[data-theme="dark"] .codehilite .nd { color: #dcdcaa !important; } /* Name.Decorator */
-[data-theme="dark"] .codehilite .ni { color: #4ec9b0 !important; } /* Name.Entity */
-[data-theme="dark"] .codehilite .ne { color: #4ec9b0 !important; } /* Name.Exception */
-[data-theme="dark"] .codehilite .nf { color: #dcdcaa !important; } /* Name.Function */
-[data-theme="dark"] .codehilite .nl { color: #9cdcfe !important; } /* Name.Label */
-[data-theme="dark"] .codehilite .nn { color: #4ec9b0 !important; } /* Name.Namespace */
-[data-theme="dark"] .codehilite .nx { color: #9cdcfe !important; } /* Name.Other */
-[data-theme="dark"] .codehilite .py { color: #9cdcfe !important; } /* Name.Property */
-[data-theme="dark"] .codehilite .nt { color: #569cd6 !important; } /* Name.Tag */
-[data-theme="dark"] .codehilite .nv { color: #9cdcfe !important; } /* Name.Variable */
-[data-theme="dark"] .codehilite .ow { color: #569cd6 !important; } /* Operator.Word */
-[data-theme="dark"] .codehilite .w { color: #d4d4d4 !important; } /* Text.Whitespace */
-[data-theme="dark"] .codehilite .mb { color: #b5cea8 !important; } /* Literal.Number.Bin */
-[data-theme="dark"] .codehilite .mf { color: #b5cea8 !important; } /* Literal.Number.Float */
-[data-theme="dark"] .codehilite .mh { color: #b5cea8 !important; } /* Literal.Number.Hex */
-[data-theme="dark"] .codehilite .mi { color: #b5cea8 !important; } /* Literal.Number.Integer */
-[data-theme="dark"] .codehilite .mo { color: #b5cea8 !important; } /* Literal.Number.Oct */
-[data-theme="dark"] .codehilite .sa { color: #ce9178 !important; } /* Literal.String.Affix */
-[data-theme="dark"] .codehilite .sb { color: #ce9178 !important; } /* Literal.String.Backtick */
-[data-theme="dark"] .codehilite .sc { color: #ce9178 !important; } /* Literal.String.Char */
-[data-theme="dark"] .codehilite .dl { color: #ce9178 !important; } /* Literal.String.Delimiter */
-[data-theme="dark"] .codehilite .sd { color: #6a9955 !important; } /* Literal.String.Doc */
-[data-theme="dark"] .codehilite .s2 { color: #ce9178 !important; } /* Literal.String.Double */
-[data-theme="dark"] .codehilite .se { color: #d7ba7d !important; } /* Literal.String.Escape */
-[data-theme="dark"] .codehilite .sh { color: #ce9178 !important; } /* Literal.String.Heredoc */
-[data-theme="dark"] .codehilite .si { color: #d7ba7d !important; } /* Literal.String.Interpol */
-[data-theme="dark"] .codehilite .sx { color: #ce9178 !important; } /* Literal.String.Other */
-[data-theme="dark"] .codehilite .sr { color: #d16969 !important; } /* Literal.String.Regex */
-[data-theme="dark"] .codehilite .s1 { color: #ce9178 !important; } /* Literal.String.Single */
-[data-theme="dark"] .codehilite .ss { color: #ce9178 !important; } /* Literal.String.Symbol */
-[data-theme="dark"] .codehilite .bp { color: #dcdcaa !important; } /* Name.Builtin.Pseudo */
-[data-theme="dark"] .codehilite .fm { color: #dcdcaa !important; } /* Name.Function.Magic */
-[data-theme="dark"] .codehilite .vc { color: #9cdcfe !important; } /* Name.Variable.Class */
-[data-theme="dark"] .codehilite .vg { color: #9cdcfe !important; } /* Name.Variable.Global */
-[data-theme="dark"] .codehilite .vi { color: #9cdcfe !important; } /* Name.Variable.Instance */
-[data-theme="dark"] .codehilite .vm { color: #9cdcfe !important; } /* Name.Variable.Magic */
-[data-theme="dark"] .codehilite .il { color: #b5cea8 !important; } /* Literal.Number.Integer.Long */
+.copy-code-btn {
+  background-color: rgba(30, 41, 59, 0.92) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid rgba(148, 163, 184, 0.35) !important;
+  cursor: pointer;
+}
+
+.copy-code-btn:hover {
+  background-color: rgba(51, 65, 85, 0.98) !important;
+  color: #ffffff !important;
+  border-color: rgba(96, 165, 250, 0.75) !important;
+}
+
+/* 统一暗色代码框 Pygments Token 配色（One Dark / VS Code Dark+ 高对比） */
+.codehilite .hll { background-color: #334155 !important; }
+.codehilite .c,
+.codehilite .ch,
+.codehilite .cm,
+.codehilite .cpf,
+.codehilite .c1,
+.codehilite .cs,
+.codehilite .sd { color: #94a3b8 !important; font-style: italic; } /* Comment */
+.codehilite .err,
+.codehilite .gd,
+.codehilite .gr,
+.codehilite .gt { color: #f87171 !important; } /* Error / Deleted */
+.codehilite .k,
+.codehilite .cp,
+.codehilite .kn,
+.codehilite .kr { color: #c084fc !important; } /* Keyword */
+.codehilite .kc,
+.codehilite .kd,
+.codehilite .kp,
+.codehilite .nt,
+.codehilite .ow { color: #60a5fa !important; } /* Keyword.Constant / Tag */
+.codehilite .l,
+.codehilite .ld,
+.codehilite .s,
+.codehilite .sa,
+.codehilite .sb,
+.codehilite .sc,
+.codehilite .dl,
+.codehilite .s2,
+.codehilite .sh,
+.codehilite .sx,
+.codehilite .s1,
+.codehilite .ss { color: #86efac !important; } /* String */
+.codehilite .se,
+.codehilite .si { color: #fcd34d !important; } /* String.Escape / Interpol */
+.codehilite .sr { color: #fda4af !important; } /* Regex */
+.codehilite .n,
+.codehilite .na,
+.codehilite .nl,
+.codehilite .nx,
+.codehilite .py,
+.codehilite .nv,
+.codehilite .vc,
+.codehilite .vg,
+.codehilite .vi,
+.codehilite .vm { color: #e2e8f0 !important; } /* Name / Variable */
+.codehilite .o,
+.codehilite .p,
+.codehilite .w { color: #cbd5e1 !important; } /* Operator / Punctuation */
+.codehilite .ge { font-style: italic !important; }
+.codehilite .gs { font-weight: bold !important; }
+.codehilite .gh,
+.codehilite .gu,
+.codehilite .kt,
+.codehilite .nc,
+.codehilite .no,
+.codehilite .ni,
+.codehilite .ne,
+.codehilite .nn { color: #38bdf8 !important; } /* Class / Type / Namespace */
+.codehilite .gi { color: #4ade80 !important; } /* Inserted */
+.codehilite .go,
+.codehilite .gp { color: #94a3b8 !important; } /* Output / Prompt */
+.codehilite .m,
+.codehilite .mb,
+.codehilite .mf,
+.codehilite .mh,
+.codehilite .mi,
+.codehilite .mo,
+.codehilite .il { color: #fbbf24 !important; } /* Number */
+.codehilite .nb,
+.codehilite .nd,
+.codehilite .nf,
+.codehilite .bp,
+.codehilite .fm { color: #facc15 !important; } /* Function / Builtin */
 
 /* ==================== 响应式优化 ==================== */
 @media (max-width: 768px) {

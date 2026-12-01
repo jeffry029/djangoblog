@@ -193,6 +193,12 @@ def render_article_content(context, article, is_summary=False):
     if query and is_summary:
         optimized_html = highlight_content(optimized_html, query)
 
+    if not is_summary:
+        from blog.services.video_embed import enhance_video_links_html
+
+        article_title = article.get_title() if hasattr(article, 'get_title') else getattr(article, 'title', '')
+        optimized_html = enhance_video_links_html(optimized_html, fallback_title=article_title)
+
     return mark_safe(optimized_html)
 
 
@@ -435,22 +441,25 @@ def load_sidebar(user, linktype):
         from djangoblog.utils import get_blog_setting
         blogsetting = get_blog_setting()
 
-        # 优化：添加select_related/prefetch_related减少查询
-        recent_articles = Article.objects.filter(
-            status='p'
-        ).select_related('author', 'category')[:blogsetting.sidebar_article_count]
+        # 优化：添加select_related并defer正文大字段，减少I/O与缓存体积
+        recent_articles = list(
+            Article.objects.filter(status='p')
+            .select_related('author', 'category')
+            .defer('body', 'body_en', 'seo_description_en')[:blogsetting.sidebar_article_count]
+        )
 
-        sidebar_categorys = Category.objects.all()
+        sidebar_categorys = list(Category.objects.all())
 
-        extra_sidebars = SideBar.objects.filter(
-            is_enable=True
-        ).order_by('sequence')
+        extra_sidebars = list(
+            SideBar.objects.filter(is_enable=True).order_by('sequence')
+        )
 
-        most_read_articles = Article.objects.filter(
-            status='p'
-        ).select_related('author', 'category').order_by(
-            '-views'
-        )[:blogsetting.sidebar_article_count]
+        most_read_articles = list(
+            Article.objects.filter(status='p')
+            .select_related('author', 'category')
+            .defer('body', 'body_en', 'seo_description_en')
+            .order_by('-views')[:blogsetting.sidebar_article_count]
+        )
 
         dates = Article.objects.datetimes('creation_time', 'month', order='DESC')
 

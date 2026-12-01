@@ -67,8 +67,13 @@ def oauth_user_login_signal_handler(sender, **kwargs):
 def _delete_localized_list_cache(base_key):
     cache.delete(base_key)
     cache.delete(f'{base_key}_default')
-    for lang_code, _label in getattr(settings, 'LANGUAGES', ()):
+    count_base = base_key.rsplit('_', 1)[0] if '_' in base_key else base_key
+    page_size = getattr(settings, 'PAGINATE_BY', 10)
+    langs = ['default'] + [lang_code for lang_code, _label in getattr(settings, 'LANGUAGES', ())]
+    for lang_code in langs:
         cache.delete(f'{base_key}_{lang_code}')
+        cache.delete(f'{base_key}_{lang_code}_p{page_size}_v2')
+        cache.delete(f'{count_base}_{lang_code}_count_v2')
 
 
 @receiver(post_save)

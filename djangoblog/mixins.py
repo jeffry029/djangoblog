@@ -150,6 +150,9 @@ class OptimizedArticleQueryMixin:
             'category'     # 预加载分类（ForeignKey）
         ).prefetch_related(
             'tags'         # 预加载标签（ManyToMany）
+        ).defer(
+            'body_en',
+            'seo_description_en',
         )
 
 
@@ -199,36 +202,63 @@ class CachedListViewMixin:
 
     def get_queryset_from_cache(self, cache_key):
         """
-        从缓存获取 queryset，如果缓存不存在则查询并缓存
-
-        Args:
-            cache_key: 缓存键
-
-        Returns:
-            QuerySet: 查询结果
+        返回延迟执行的 QuerySet，避免将全表未分页 QuerySet 序列化写入缓存导致慢查询与内存暴涨。
+        分页切片与总数缓存由 paginate_queryset 负责。
         """
-        from djangoblog.utils import cache
-
-        value = cache.get(cache_key)
-        if value:
-            logger.info(f'Cache HIT: {cache_key}')
-            return value
-
-        queryset = self.get_queryset_data()
-        cache.set(cache_key, queryset)
-        logger.info(f'Cache MISS: {cache_key}')
-        return queryset
+        return self.get_queryset_data()
 
     def get_queryset(self):
-        """
-        重写 get_queryset，使用缓存
+        return self.get_queryset_data()
 
-        Returns:
-            QuerySet: 查询结果（从缓存或数据库）
+    def paginate_queryset(self, queryset, page_size):
         """
+        只对当前页的 LIMIT/OFFSET 切片结果与总数做轻量缓存，
+        避免全表数千篇文章正文被序列化到缓存中。
+        """
+        from django.core.paginator import Page
+        from django.utils.functional import cached_property
+        from djangoblog.utils import cache
+
         language = get_language() or 'default'
-        key = f'{self.get_queryset_cache_key()}_{language}'
-        return self.get_queryset_from_cache(key)
+        page_cache_key = f'{self.get_queryset_cache_key()}_{language}_p{page_size}_v2'
+        # Strip trailing _<page_number> so count cache is shared across pages of the same list
+        raw_base = self.get_queryset_cache_key()
+        count_base = raw_base.rsplit('_', 1)[0] if '_' in raw_base else raw_base
+        count_cache_key = f'{count_base}_{language}_count_v2'
+
+        class _CachedCountPaginator(self.paginator_class):
+            @cached_property
+            def count(self_pag):
+                cached_count = cache.get(count_cache_key)
+                if cached_count is not None:
+                    return cached_count
+                total = super().count
+                cache.set(count_cache_key, total, 300)
+                return total
+
+        paginator = _CachedCountPaginator(
+            queryset,
+            page_size,
+            orphans=self.get_paginate_orphans(),
+            allow_empty_first_page=self.get_allow_empty(),
+        )
+        page_kwarg = self.page_kwarg
+        page_param = self.kwargs.get(page_kwarg) or self.request.GET.get(page_kwarg) or 1
+        try:
+            page_number = paginator.validate_number(page_param)
+        except Exception:
+            return super().paginate_queryset(queryset, page_size)
+
+        cached_items = cache.get(page_cache_key)
+        if cached_items is not None:
+            page = Page(cached_items, page_number, paginator)
+            return (paginator, page, page.object_list, page.has_other_pages())
+
+        page = paginator.page(page_number)
+        object_list = list(page.object_list)
+        cache.set(page_cache_key, object_list, 300)
+        page = Page(object_list, page_number, paginator)
+        return (paginator, page, object_list, page.has_other_pages())
 
 
 class PageNumberMixin:

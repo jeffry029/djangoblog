@@ -1,26 +1,25 @@
-{% load i18n %}
 {% load blog_tags %}
-<footer class="mt-16 border-t border-border/40 bg-secondary/40">
+<footer class="mt-14 border-t border-border bg-card">
     <div class="mx-auto max-w-container-max px-4 py-8 md:px-8">
-        <div class="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+        <div class="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
             <div>
-                <a href="{% url 'blog:index' %}" class="font-headline text-sm font-bold tracking-tight text-primary-600 transition-colors hover:text-primary-500">
+                <a href="{% url 'blog:index' %}" class="font-headline text-sm font-bold tracking-tight text-foreground transition-colors hover:text-primary-600">
                     {{ SITE_NAME }}
                 </a>
                 <p class="mt-1 max-w-md text-xs leading-relaxed text-muted-foreground">
-                    {% if SITE_DESCRIPTION %}{{ SITE_DESCRIPTION }}{% else %}{% trans 'Focused on technical sharing' %}{% endif %}
+                    {% if SITE_DESCRIPTION %}{{ SITE_DESCRIPTION }}{% else %}专注高质量技术实践与 AI 工程动态{% endif %}
                 </p>
             </div>
 
-            <nav class="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="{% trans 'Footer' %}">
-                <a href="{% url 'blog:index' %}" class="editorial-footer-link">{% trans 'Tech Briefs' %}</a>
-                <a href="{% url 'blog:news' %}" class="editorial-footer-link">{% trans 'AI News' %}</a>
+            <nav class="flex flex-wrap items-center gap-x-5 gap-y-2" aria-label="页脚导航">
+                <a href="{% url 'blog:index' %}" class="editorial-footer-link">技术摘要</a>
+                <a href="{% url 'blog:news' %}" class="editorial-footer-link">AI 新闻</a>
                 <a href="https://github.com/jeffryqueenie-coder/djangoblog" class="editorial-footer-link" target="_blank" rel="noopener">GitHub</a>
-                <button x-data @click="$dispatch('open-feedback')" type="button" class="editorial-footer-link">{% trans 'Feedback' %}</button>
+                <button x-data @click="$dispatch('open-feedback')" type="button" class="editorial-footer-link">建议反馈</button>
             </nav>
         </div>
 
-        <div class="mt-6 flex flex-col justify-between gap-3 border-t border-border/40 pt-4 text-[11px] text-muted-foreground md:flex-row md:items-center">
+        <div class="mt-6 flex flex-col justify-between gap-3 border-t border-border pt-4 text-[11px] text-muted-foreground md:flex-row md:items-center">
             <span>Built with Django &amp; Tailwind CSS</span>
             <div class="flex items-center gap-4">
                 {% if BEIAN_CODE %}

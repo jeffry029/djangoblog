@@ -64,6 +64,13 @@ def oauth_user_login_signal_handler(sender, **kwargs):
     delete_sidebar_cache()
 
 
+def _delete_localized_list_cache(base_key):
+    cache.delete(base_key)
+    cache.delete(f'{base_key}_default')
+    for lang_code, _label in getattr(settings, 'LANGUAGES', ()):
+        cache.delete(f'{base_key}_{lang_code}')
+
+
 @receiver(post_save)
 def model_post_save_callback(
         sender,
@@ -120,7 +127,7 @@ def model_post_save_callback(
 
         if isinstance(instance, Article):
             # 清理文章列表首页缓存
-            cache.delete('index_1')
+            _delete_localized_list_cache('index_1')
 
             # 清理文章详情缓存
             article_cache_key = f'article_comments_{instance.id}'
@@ -129,12 +136,12 @@ def model_post_save_callback(
             # 清理分类相关缓存
             if instance.category:
                 category_name = instance.category.name
-                cache.delete(f'category_list_{category_name}_1')
+                _delete_localized_list_cache(f'category_list_{category_name}_1')
 
             # 清理标签相关缓存
             try:
                 for tag in instance.tags.all():
-                    cache.delete(f'tag_{tag.name}_1')
+                    _delete_localized_list_cache(f'tag_{tag.name}_1')
             except Exception:
                 pass  # 可能在创建时tags还未关联
 
@@ -142,10 +149,10 @@ def model_post_save_callback(
             if instance.author:
                 from uuslug import slugify
                 author_slug = slugify(instance.author.username)
-                cache.delete(f'author_{author_slug}_1')
+                _delete_localized_list_cache(f'author_{author_slug}_1')
 
             # 清理归档缓存
-            cache.delete('archives')
+            _delete_localized_list_cache('archives')
 
             # 清理侧边栏和上下文处理器缓存
             delete_sidebar_cache()
@@ -153,13 +160,13 @@ def model_post_save_callback(
 
         elif isinstance(instance, Category):
             # 清理分类相关缓存
-            cache.delete(f'category_list_{instance.name}_1')
+            _delete_localized_list_cache(f'category_list_{instance.name}_1')
             delete_sidebar_cache()
             cache.delete('seo_processor')
 
         elif isinstance(instance, Tag):
             # 清理标签相关缓存
-            cache.delete(f'tag_{instance.name}_1')
+            _delete_localized_list_cache(f'tag_{instance.name}_1')
             delete_sidebar_cache()
 
         # 其他模型的缓存清理

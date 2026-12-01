@@ -63,20 +63,20 @@ export default {
         'modal': '9999',  // 深色模式按钮等固定元素
       },
 
-      // 字体家族
+      // 字体家族：统一高可读性中文无衬线与开发等宽字体
       fontFamily: {
-        sans: ['Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-        ui: ['Avenir Next', 'Segoe UI Variable Text', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-        headline: ['Avenir Next', 'Segoe UI Variable Display', 'PingFang SC', 'Microsoft YaHei', 'sans-serif'],
-        article: ['Iowan Old Style', 'Noto Serif CJK SC', 'Songti SC', 'Georgia', 'serif'],
-        mono: ['Consolas', 'Monaco', 'Courier New', 'monospace'],
+        sans: ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        ui: ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        headline: ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'sans-serif'],
+        article: ['PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+        mono: ['JetBrains Mono', 'SFMono-Regular', 'Menlo', 'Consolas', 'monospace'],
       },
 
-      // 容器最大宽度，与现有布局一致
+      // 容器最大宽度
       maxWidth: {
-        'site': '1040px',
-        'container-max': '1200px',
-        'article-max': '720px',
+        'site': '1080px',
+        'container-max': '1220px',
+        'article-max': '740px',
       },
 
       // 动画

@@ -227,17 +227,8 @@ class ArticleBilingualContentTest(TestCase):
         self.assertEqual(article.body_en, 'English body')
         self.assertEqual(article.seo_description_en, 'English SEO summary')
 
-    def test_article_uses_english_content_for_english_language(self):
+    def test_article_stays_chinese_even_under_english_override(self):
         article = self.create_article()
-
-        with translation.override('en'):
-            self.assertEqual(article.get_title(), 'English Title')
-            self.assertEqual(article.get_body(), 'English body')
-            self.assertEqual(article.get_seo_description(), 'English SEO summary')
-            self.assertTrue(article.has_english_content())
-
-    def test_article_falls_back_to_chinese_when_english_missing(self):
-        article = self.create_article(title_en='', body_en='', seo_description_en='')
 
         with translation.override('en'):
             self.assertEqual(article.get_title(), '中文标题')
@@ -497,32 +488,20 @@ class ArticleCategoryTagTest(TestCase):
 
         self.assertEqual(article.category, self.category)
 
-    def test_category_get_name_uses_english_when_available(self):
-        """测试英文语言下分类名优先使用英文配置"""
+    def test_category_get_name_stays_chinese(self):
+        """测试分类名始终返回中文"""
         self.category.name_en = 'English Category'
         self.category.save(update_fields=['name_en'])
 
         with translation.override('en'):
-            self.assertEqual(self.category.get_name(), 'English Category')
-
-    def test_category_get_name_falls_back_to_chinese(self):
-        """测试英文分类名缺失时回退到原分类名"""
-        with translation.override('en'):
             self.assertEqual(self.category.get_name(), 'Test Category')
 
-    def test_tag_get_name_uses_english_when_available(self):
-        """测试英文语言下标签名优先使用英文配置"""
+    def test_tag_get_name_stays_chinese(self):
+        """测试标签名始终返回中文"""
         tag = Tag.objects.create(name='工程效能', name_en='Engineering Productivity')
 
         with translation.override('en'):
-            self.assertEqual(tag.get_name(), 'Engineering Productivity')
-
-    def test_tag_get_name_falls_back_to_original_name(self):
-        """测试英文标签名缺失时回退到原标签名"""
-        tag = Tag.objects.create(name='数据工程')
-
-        with translation.override('en'):
-            self.assertEqual(tag.get_name(), '数据工程')
+            self.assertEqual(tag.get_name(), '工程效能')
 
     def test_category_has_articles(self):
         """测试分类包含文章"""

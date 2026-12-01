@@ -14,10 +14,10 @@ class DjangoBlogFeed(Feed):
     link = "/feed/"
 
     def title(self):
-        return _('Developer Radar')
+        return '开发者雷达'
 
     def description(self):
-        return _('AI-curated technical articles, programming practices, and artificial intelligence news.')
+        return 'AI 精选与摘要技术文章、编程实践和人工智能新闻。'
 
     def author_name(self):
         return get_user_model().objects.first().nickname
@@ -29,7 +29,7 @@ class DjangoBlogFeed(Feed):
         return Article.objects.filter(type='a', status='p').order_by('-pub_time')[:5]
 
     def item_title(self, item):
-        return item.get_title()
+        return item.title
 
     def item_description(self, item):
         return CommonMarkdown.get_markdown(item.get_body())

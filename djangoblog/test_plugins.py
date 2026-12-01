@@ -201,6 +201,18 @@ class ReadingTimePluginTest(BaseTestCase, PluginTestMixin):
         # 长文本应该比短文本有更多内容
         self.assertGreater(len(long_result), len(result))
 
+    def test_reading_time_always_uses_chinese_label(self):
+        from django.utils import translation
+        from plugins.reading_time.plugin import ReadingTimePlugin
+
+        plugin = ReadingTimePlugin()
+        with translation.override('en'):
+            result = plugin.add_reading_time('<p>English body content</p>' * 20)
+
+        self.assertIn('预计阅读时间：', result)
+        self.assertIn('分钟', result)
+        self.assertNotIn('Estimated reading time:', result)
+
 
 class ViewCountPluginTest(BaseTestCase, PluginTestMixin):
     """测试浏览次数插件"""
@@ -240,8 +252,8 @@ class SEOOptimizerPluginTest(BaseTestCase, PluginTestMixin):
         # 应该包含 meta 标签
         self.assertContains(response, '<meta')
 
-    def test_seo_optimizer_uses_english_article_fields(self):
-        """测试 SEO 插件在英文页面使用英文字段生成 OG 和 JSON-LD"""
+    def test_seo_optimizer_stays_chinese_even_with_english_fields(self):
+        """测试 SEO 插件保持中文内容"""
         self.article.title_en = 'English SEO Plugin Title'
         self.article.body_en = 'English SEO plugin body'
         self.article.save(update_fields=['title_en', 'body_en', 'last_modify_time'])
@@ -258,12 +270,10 @@ class SEOOptimizerPluginTest(BaseTestCase, PluginTestMixin):
             response = self.client.get(self.article.get_absolute_url())
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'English SEO Plugin Title')
-        self.assertContains(response, 'English SEO plugin body')
-        self.assertContains(response, 'English SEO Category')
-        self.assertContains(response, 'English SEO Tag')
-        self.assertContains(response, 'English Plugin Site')
-        self.assertNotContains(response, f'"headline": "{self.article.title}"')
+        self.assertContains(response, self.article.title)
+        self.assertNotContains(response, 'English SEO Plugin Title')
+        self.assertNotContains(response, 'English SEO Category')
+        self.assertNotContains(response, 'English Plugin Site')
 
     def test_seo_optimizer_skips_unresolved_requests(self):
         """404 等未解析路由不应触发 SEO 插件异常。"""

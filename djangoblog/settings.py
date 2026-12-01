@@ -90,8 +90,8 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
     'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
-    'django.middleware.locale.LocaleMiddleware',
     'django.middleware.gzip.GZipMiddleware',
+    'djangoblog.cache_headers.PublicCacheControlMiddleware',
     'djangoblog.read_only.PublicReadOnlyMiddleware',
     # 'django.middleware.cache.UpdateCacheMiddleware',
     'django.middleware.common.CommonMiddleware',
@@ -153,9 +153,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGES = (
-    ('en', _('English')),
     ('zh-hans', _('Simplified Chinese')),
-    ('zh-hant', _('Traditional Chinese')),
 )
 LOCALE_PATHS = (
     os.path.join(BASE_DIR, 'locale'),

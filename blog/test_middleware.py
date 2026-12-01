@@ -126,8 +126,10 @@ class OnlineMiddlewareTest(TestCase):
         # 但响应时间替换仍然应该工作
         self.assertNotIn(b'<!!LOAD_TIMES!!>', response.content)
 
+    @patch('blog.middleware.ELASTICSEARCH_ENABLED', True)
+    @patch('blog.middleware.ElaspedTimeDocumentManager.create')
     @patch('blog.middleware.get_client_ip')
-    def test_middleware_ip_detection(self, mock_get_client_ip):
+    def test_middleware_ip_detection(self, mock_get_client_ip, mock_create):
         """测试IP地址检测"""
         mock_get_client_ip.return_value = ('192.168.1.1', True)
 
@@ -140,7 +142,9 @@ class OnlineMiddlewareTest(TestCase):
         self.assertTrue(mock_get_client_ip.called)
         mock_get_client_ip.assert_called_once_with(request)
 
-    def test_middleware_user_agent_parsing(self):
+    @patch('blog.middleware.ELASTICSEARCH_ENABLED', True)
+    @patch('blog.middleware.ElaspedTimeDocumentManager.create')
+    def test_middleware_user_agent_parsing(self, mock_create):
         """测试User-Agent解析"""
         request = self.factory.get('/test/')
         request.META['HTTP_USER_AGENT'] = 'Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X)'
@@ -154,6 +158,19 @@ class OnlineMiddlewareTest(TestCase):
             # 验证parse被调用
             self.assertTrue(mock_parse.called)
             mock_parse.assert_called_once_with('Mozilla/5.0 (iPhone; CPU iPhone OS 14_0 like Mac OS X)')
+
+    @patch('blog.middleware.ELASTICSEARCH_ENABLED', False)
+    @patch('blog.middleware.parse')
+    @patch('blog.middleware.get_client_ip')
+    def test_middleware_skips_ip_and_ua_parsing_when_es_disabled(self, mock_get_client_ip, mock_parse):
+        """Elasticsearch关闭时跳过昂贵的IP与UA解析"""
+        request = self.factory.get('/test/')
+        request.META['HTTP_USER_AGENT'] = 'Mozilla/5.0'
+
+        self.middleware(request)
+
+        self.assertFalse(mock_get_client_ip.called)
+        self.assertFalse(mock_parse.called)
 
     @patch('blog.middleware.ELASTICSEARCH_ENABLED', True)
     @patch('blog.middleware.ElaspedTimeDocumentManager.create')

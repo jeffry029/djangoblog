@@ -15,7 +15,7 @@ def _sqlite_path(base_dir, env):
 
 
 def build_database_config(base_dir, env=None):
-    env = env or os.environ
+    env = os.environ if env is None else env
     engine = _normalise_engine(env.get('DJANGO_DATABASE_ENGINE'))
 
     if engine == 'sqlite':
@@ -28,6 +28,8 @@ def build_database_config(base_dir, env=None):
         }
 
     if engine == 'mysql':
+        raw_conn_max_age = env.get('DJANGO_CONN_MAX_AGE')
+        conn_max_age = int(raw_conn_max_age) if raw_conn_max_age not in (None, '') else 60
         return {
             'ENGINE': 'django.db.backends.mysql',
             'NAME': env.get('DJANGO_MYSQL_DATABASE') or 'djangoblog',
@@ -35,6 +37,8 @@ def build_database_config(base_dir, env=None):
             'PASSWORD': env.get('DJANGO_MYSQL_PASSWORD') or 'root',
             'HOST': env.get('DJANGO_MYSQL_HOST') or '127.0.0.1',
             'PORT': int(env.get('DJANGO_MYSQL_PORT') or 3306),
+            'CONN_MAX_AGE': conn_max_age,
+            'CONN_HEALTH_CHECKS': True,
             'OPTIONS': {
                 'charset': 'utf8mb4',
             },

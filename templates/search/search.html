@@ -1,49 +1,49 @@
 {% extends 'share_layout/base.html' %}
 {% load blog_tags %}
-{% load i18n %}
 
 {% block header %}
-    <title>{% if query %}{% trans 'Search' %}: {{ query }}{% else %}{% trans 'Search' %}{% endif %} | {{ SITE_NAME }}</title>
-    <meta name="description" content="{% trans 'Search articles and news by title' %}"/>
+    <title>{% if query %}搜索: {{ query }}{% else %}站内搜索{% endif %} | {{ SITE_NAME }}</title>
+    <meta name="description" content="按标题检索技术摘要与 AI 新闻动态"/>
 {% endblock %}
 
 {% block content %}
-    <div class="editorial-shell mx-auto max-w-container-max px-4 pb-20 pt-24 md:px-8">
+    <div id="main" class="editorial-shell mx-auto max-w-container-max px-4 pb-20 pt-8 md:px-8">
         <div class="editorial-section-heading mb-8">
-            <p class="mb-2 text-[13px] font-medium text-muted-foreground">Title search</p>
-            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight text-primary-600 md:text-[34px]">
-                {% trans 'Search' %}{% if query %}: {{ query }}{% endif %}
+            <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">标题检索</p>
+            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[34px]">
+                站内搜索{% if query %}: {{ query }}{% endif %}
             </h1>
         </div>
 
         {% if query and result_count %}
             <div class="grid gap-8 lg:grid-cols-2">
                 <section>
-                    <h2 class="mb-4 font-headline text-xl font-bold text-foreground">{% trans 'Articles' %}</h2>
+                    <h2 class="mb-4 font-headline text-lg font-bold text-foreground">技术摘要</h2>
                     <div class="editorial-feed-list">
                         {% for article in article_results %}
                             {% load_article_detail article True user query %}
                         {% empty %}
-                            <div class="p-6 text-sm text-muted-foreground">{% trans 'No matching article titles.' %}</div>
+                            <div class="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-card">
+                                未找到标题匹配的技术摘要。
+                            </div>
                         {% endfor %}
                     </div>
                 </section>
 
                 <section>
-                    <h2 class="mb-4 font-headline text-xl font-bold text-foreground">{% trans 'News' %}</h2>
+                    <h2 class="mb-4 font-headline text-lg font-bold text-foreground">AI 新闻</h2>
                     <div class="editorial-feed-list">
                         {% for item in news_results %}
                             <article class="editorial-news-card group">
                                 <div class="flex flex-wrap items-center gap-2 text-[12px] font-medium text-muted-foreground">
-                                    <span>{{ item.source_name|default:item.get_source_display }}</span>
+                                    <span class="rounded-full bg-secondary px-2.5 py-0.5 font-semibold text-foreground/85">{{ item.source_name|default:item.get_source_display }}</span>
                                     {% if item.published_at %}
-                                        <span>&middot;</span>
-                                        <time datetime="{{ item.published_at|date:'c' }}">{{ item.published_at|date:"Y-m-d H:i" }}</time>
+                                        <time datetime="{{ item.published_at|date:'c' }}" class="ml-auto">{{ item.published_at|date:"Y-m-d H:i" }}</time>
                                     {% endif %}
                                 </div>
-                                <h3 class="mt-3 mb-2 font-headline text-lg font-bold leading-snug text-foreground">
+                                <h3 class="mt-2 mb-1 font-headline text-[18px] font-bold leading-snug text-foreground">
                                     <a href="{{ item.get_absolute_url }}"
-                                       class="transition-colors group-hover:text-primary-600">
+                                       class="text-current transition-colors group-hover:text-primary-600">
                                         {{ item.title|highlight_search_term:query }}
                                     </a>
                                 </h3>
@@ -52,18 +52,20 @@
                                 {% endif %}
                             </article>
                         {% empty %}
-                            <div class="p-6 text-sm text-muted-foreground">{% trans 'No matching news titles.' %}</div>
+                            <div class="rounded-xl border border-border bg-card p-6 text-sm text-muted-foreground shadow-card">
+                                未找到标题匹配的 AI 新闻。
+                            </div>
                         {% endfor %}
                     </div>
                 </section>
             </div>
         {% elif query %}
-            <div class="rounded-lg border border-border/40 bg-card p-8 text-sm text-muted-foreground shadow-card">
-                {% blocktrans %}No articles or news found with a title containing "{{ query }}".{% endblocktrans %}
+            <div class="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground shadow-card">
+                未找到标题包含「{{ query }}」的文章或新闻。
             </div>
         {% else %}
-            <div class="rounded-lg border border-border/40 bg-card p-8 text-sm text-muted-foreground shadow-card">
-                {% trans 'Enter a keyword to search article and news titles.' %}
+            <div class="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground shadow-card">
+                请输入关键词检索技术摘要与 AI 新闻标题（快捷键 ⌘K）。
             </div>
         {% endif %}
     </div>

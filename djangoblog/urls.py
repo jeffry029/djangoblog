@@ -14,13 +14,10 @@ Including another URLconf
     2. Add a URL to urlpatterns:  url(r'^blog/', include('blog.urls'))
 """
 from django.conf import settings
-from django.conf.urls.i18n import i18n_patterns
 from django.conf.urls.static import static
 from django.contrib.sitemaps.views import sitemap
-from django.http import Http404
-from django.urls import path, include
-from django.urls import re_path
-from django.http import HttpResponse, JsonResponse
+from django.http import Http404, HttpResponse, HttpResponsePermanentRedirect, JsonResponse
+from django.urls import path, include, re_path
 import time
 from pathlib import Path
 
@@ -80,20 +77,26 @@ def indexnow_key_file(request, key):
     return HttpResponse(content, content_type='text/plain')
 
 
+def legacy_english_redirect(request, rest=''):
+    target = f'/{rest.lstrip("/")}' if rest else '/'
+    query = request.META.get('QUERY_STRING', '')
+    if query:
+        target = f'{target}?{query}'
+    return HttpResponsePermanentRedirect(target)
+
+
 urlpatterns = [
-    path('i18n/', include('django.conf.urls.i18n')),
     path('health/', health_check, name='health_check'),
     path('robots.txt', robots_txt, name='robots_txt'),
     path('sitemap.xml', sitemap, {'sitemaps': sitemaps},
          name='django.contrib.sitemaps.views.sitemap'),
     re_path(r'^(?P<key>[0-9A-Za-z_-]{8,128})\.txt$', indexnow_key_file, name='indexnow_key_file'),
-]
-urlpatterns += i18n_patterns(
+    re_path(r'^en(?:/(?P<rest>.*))?$', legacy_english_redirect),
     re_path(r'', include('blog.urls', namespace='blog')),
     re_path(r'^feed/$', DjangoBlogFeed()),
     re_path(r'^rss/$', DjangoBlogFeed()),
-    re_path('^search', title_search_view, name='search')
-    , prefix_default_language=False) + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
+    re_path('^search', title_search_view, name='search'),
+] + static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
 if settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL,
                           document_root=settings.MEDIA_ROOT)

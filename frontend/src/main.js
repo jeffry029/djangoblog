@@ -95,7 +95,24 @@ const interval = setInterval(() => {
 window.addEventListener('DOMContentLoaded', () => {
     NProgress.done();
     clearInterval(interval);
+    updateReadProgress();
 });
+
+function updateReadProgress() {
+    const bar = document.getElementById('readProgress');
+    if (!bar) return;
+    const isDetail = Boolean(document.querySelector('[data-article-detail="true"]'));
+    if (!isDetail) {
+        bar.style.width = '0%';
+        return;
+    }
+    const doc = document.documentElement;
+    const total = doc.scrollHeight - doc.clientHeight;
+    const pct = total > 0 ? Math.min(100, Math.round((window.scrollY / total) * 100)) : 0;
+    bar.style.width = `${pct}%`;
+}
+
+window.addEventListener('scroll', updateReadProgress, { passive: true });
 
 // 页面导航时的进度条
 window.addEventListener('beforeunload', () => {

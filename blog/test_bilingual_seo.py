@@ -9,7 +9,7 @@ from djangoblog.feeds import DjangoBlogFeed
 from djangoblog.sitemap import ArticleSiteMap
 
 
-class BilingualSeoDiscoveryTest(TestCase):
+class ChineseSeoDiscoveryTest(TestCase):
     def setUp(self):
         self.category = Category.objects.create(name='SEO Category')
         self.author = BlogUser.objects.create_user(
@@ -30,26 +30,22 @@ class BilingualSeoDiscoveryTest(TestCase):
         defaults.update(kwargs)
         return Article.objects.create(**defaults)
 
-    def test_sitemap_includes_english_only_when_article_has_english_content(self):
-        translated = self.create_article(
-            title='中文双语',
+    def test_sitemap_only_emits_chinese_urls(self):
+        article = self.create_article(
+            title='中文正文标题',
             body='中文正文',
             title_en='English Sitemap Title',
             body_en='English sitemap body',
         )
-        untranslated = self.create_article(title='只有中文', body='只有中文正文')
         sitemap = ArticleSiteMap()
-
-        self.assertEqual(sitemap.get_languages_for_item(translated), ['zh-hans', 'en'])
-        self.assertEqual(sitemap.get_languages_for_item(untranslated), ['zh-hans'])
 
         urls = sitemap.get_urls(site=SimpleNamespace(domain='example.com'), protocol='https')
         locations = [item['location'] for item in urls]
 
-        self.assertTrue(any(f'/en/article/' in location and location.endswith(f'/{translated.pk}.html') for location in locations))
-        self.assertFalse(any(f'/en/article/' in location and location.endswith(f'/{untranslated.pk}.html') for location in locations))
+        self.assertTrue(any(location.endswith(f'/{article.pk}.html') for location in locations))
+        self.assertFalse(any('/en/article/' in location for location in locations))
 
-    def test_feed_prefers_english_content_under_english_locale(self):
+    def test_feed_always_uses_chinese_content(self):
         article = self.create_article(
             title='中文 Feed 标题',
             body='中文 Feed 正文',
@@ -59,16 +55,7 @@ class BilingualSeoDiscoveryTest(TestCase):
         feed = DjangoBlogFeed()
 
         with translation.override('en'):
-            self.assertEqual(feed.item_title(article), 'English Feed Title')
-            self.assertIn('English feed body', feed.item_description(article))
-
-    def test_feed_metadata_uses_active_language(self):
-        feed = DjangoBlogFeed()
-
-        with translation.override('en'):
-            self.assertEqual(feed.title(), 'Developer Radar')
-            self.assertIn('AI-curated technical articles', feed.description())
-
-        with translation.override('zh-hans'):
             self.assertEqual(feed.title(), '开发者雷达')
             self.assertIn('AI 精选', feed.description())
+            self.assertEqual(feed.item_title(article), '中文 Feed 标题')
+            self.assertIn('中文 Feed 正文', feed.item_description(article))

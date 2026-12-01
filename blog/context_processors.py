@@ -15,9 +15,9 @@ PUBLIC_SITE_DESCRIPTION_EN = 'AI-curated technical articles, programming practic
 
 def seo_processor(requests):
     setting = get_blog_setting()
-    site_name = setting.get_site_name() or PUBLIC_SITE_NAME
-    site_description = setting.get_site_description() or PUBLIC_SITE_DESCRIPTION
-    site_seo_description = setting.get_site_seo_description() or site_description
+    site_name = setting.site_name or PUBLIC_SITE_NAME
+    site_description = setting.site_description or PUBLIC_SITE_DESCRIPTION
+    site_seo_description = setting.site_seo_description or site_description
 
     key = 'seo_processor'
     value = cache.get(key)

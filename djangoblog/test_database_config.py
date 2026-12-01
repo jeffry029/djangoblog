@@ -16,7 +16,13 @@ class DatabaseConfigTest(TestCase):
         self.assertEqual(config['PASSWORD'], 'root')
         self.assertEqual(config['HOST'], '127.0.0.1')
         self.assertEqual(config['PORT'], 3306)
+        self.assertEqual(config['CONN_MAX_AGE'], 60)
+        self.assertTrue(config['CONN_HEALTH_CHECKS'])
         self.assertEqual(config['OPTIONS'], {'charset': 'utf8mb4'})
+
+    def test_respects_custom_conn_max_age_for_mysql(self):
+        config = build_database_config(Path('/app'), {'DJANGO_CONN_MAX_AGE': '120'})
+        self.assertEqual(config['CONN_MAX_AGE'], 120)
 
     def test_builds_sqlite_configuration_from_env_path(self):
         env = {

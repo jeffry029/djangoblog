@@ -1,7 +1,6 @@
 {% load blog_tags %}
-{% load i18n %}
 
-<aside class="flex flex-col gap-6">
+<aside class="flex flex-col gap-5">
     {% if extra_sidebars %}
         {% for sidebar in extra_sidebars %}
             <section class="editorial-side-card">
@@ -16,20 +15,20 @@
     {% if most_read_articles %}
         <section class="editorial-side-card">
             <h3 class="editorial-side-title">
-                <svg class="size-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="size-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
                 </svg>
-                {% trans 'Popular articles' %}
+                热门阅读
             </h3>
-            <ul class="m-0 flex list-none flex-col gap-4 p-0">
+            <ul class="m-0 flex list-none flex-col gap-3.5 p-0">
                 {% for a in most_read_articles %}
-                    <li class="flex items-start gap-4">
-                        <span class="font-headline text-2xl font-extrabold leading-none text-primary-600/10">{{ forloop.counter }}</span>
-                        <a href="{{ a.get_absolute_url }}" class="group min-w-0">
-                            <span class="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary-600">
+                    <li class="flex items-start gap-3">
+                        <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-md bg-secondary font-mono text-[11px] font-bold tabular-nums text-primary-600">{{ forloop.counter }}</span>
+                        <a href="{{ a.get_absolute_url }}" class="group min-w-0 flex-1">
+                            <span class="line-clamp-2 text-[13.5px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary-600">
                                 {{ a.get_title }}
                             </span>
-                            <span class="mt-1 block text-[11px] text-muted-foreground">{{ a.views }} {% trans 'views' %}</span>
+                            <span class="mt-1 block text-[11px] text-muted-foreground">{{ a.views }} 次阅读</span>
                         </a>
                     </li>
                 {% endfor %}
@@ -40,10 +39,10 @@
     {% if sidebar_comments and open_site_comment %}
         <section class="editorial-side-card">
             <h3 class="editorial-side-title">
-                <svg class="size-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="size-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
                 </svg>
-                {% trans 'recent comments' %}
+                近期评论
             </h3>
             <ul class="m-0 flex list-none flex-col gap-3 p-0">
                 {% for c in sidebar_comments %}
@@ -51,8 +50,8 @@
                         <a href="{{ c.article.get_absolute_url }}#comment-{{ c.pk }}" class="group flex items-start gap-3 rounded-lg py-1">
                             <img src="{{ c.author.email|gravatar_url:32 }}" alt="{{ c.author.username }}" class="mt-1 size-7 shrink-0 rounded-full" loading="lazy">
                             <span class="min-w-0">
-                                <span class="line-clamp-2 text-sm leading-snug text-foreground group-hover:text-primary-600">{{ c.body|striptags|truncatechars:60 }}</span>
-                                <span class="mt-1 block text-[11px] text-muted-foreground">{{ c.author.username }} · {% blocktrans with time=c.creation_time|timesince %}{{ time }} ago{% endblocktrans %}</span>
+                                <span class="line-clamp-2 text-[13px] leading-snug text-foreground group-hover:text-primary-600">{{ c.body|striptags|truncatechars:60 }}</span>
+                                <span class="mt-1 block text-[11px] text-muted-foreground">{{ c.author.username }} · {{ c.creation_time|timesince }}前</span>
                             </span>
                         </a>
                     </li>
@@ -64,15 +63,15 @@
     {% if sidebar_tags %}
         <section class="editorial-side-card">
             <h3 class="editorial-side-title">
-                <svg class="size-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="size-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z"/>
                 </svg>
-                {% trans 'Tag Cloud' %}
+                热门标签
             </h3>
-            <div class="flex flex-wrap gap-2">
+            <div class="flex flex-wrap gap-1.5">
                 {% for tag, count, size in sidebar_tags %}
                     <a href="{{ tag.get_absolute_url }}" class="editorial-tag">
-                        {{ tag.get_name }} <span class="opacity-60">{{ count }}</span>
+                        {{ tag.get_name }} <span class="ml-1 opacity-60">{{ count }}</span>
                     </a>
                 {% endfor %}
             </div>
@@ -82,16 +81,16 @@
     {% if recent_articles %}
         <section class="editorial-side-card">
             <h3 class="editorial-side-title">
-                <svg class="size-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="size-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                 </svg>
-                {% trans 'recent articles' %}
+                最新发布
             </h3>
             <ul class="m-0 flex list-none flex-col gap-3 p-0">
                 {% for a in recent_articles %}
                     <li>
                         <a href="{{ a.get_absolute_url }}" class="group block">
-                            <span class="line-clamp-2 text-sm font-semibold leading-snug text-foreground transition-colors group-hover:text-primary-600">{{ a.get_title }}</span>
+                            <span class="line-clamp-2 text-[13.5px] font-semibold leading-snug text-foreground transition-colors group-hover:text-primary-600">{{ a.get_title }}</span>
                             <span class="mt-1 block text-[11px] text-muted-foreground">{{ a.pub_time|date:"Y-m-d" }}</span>
                         </a>
                     </li>
@@ -105,5 +104,4 @@
             {{ google_adsense_codes|safe }}
         </section>
     {% endif %}
-
 </aside>

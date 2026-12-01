@@ -46,7 +46,6 @@ class PublicReadOnlyMiddleware:
     allowed_internal_state_paths = (
         '/_internal/api-promo/',
         '/_internal/feedback/submit/',
-        '/i18n/setlang/',
     )
     rate_limit_window = 60
     rate_limit_max_requests = 180
@@ -66,42 +65,43 @@ class PublicReadOnlyMiddleware:
                 return HttpResponseNotFound()
             if path in self.blocked_exact_paths or any(path.startswith(prefix) for prefix in self.blocked_prefixes):
                 return HttpResponseNotFound()
-            if self._is_rate_limited(request):
+            client_ip = self._client_ip(request)
+            route_name = route_name_for_path(path)
+            if self._is_rate_limited(client_ip):
                 return HttpResponse('Too Many Requests', status=429)
-            if self._is_list_route_rate_limited(request):
+            if self._is_list_route_rate_limited(client_ip, route_name):
                 return HttpResponse('Too Many Requests', status=429)
-            if self._is_fingerprint_rate_limited(request):
+            if self._is_fingerprint_rate_limited(request, client_ip, route_name):
                 return HttpResponse('Too Many Requests', status=429)
         response = self.get_response(request)
         if getattr(settings, 'PUBLIC_READ_ONLY_MODE', True) and response.status_code < 400:
             record_public_visit(request)
         return response
 
-    def _is_rate_limited(self, request):
+    def _is_rate_limited(self, client_ip):
         max_requests = int(getattr(settings, 'PUBLIC_RATE_LIMIT_PER_MINUTE', self.rate_limit_max_requests))
-        return self._hit_limit(f'public-read-only-rate:{self._client_ip(request)}', max_requests)
+        return self._hit_limit(f'public-read-only-rate:{client_ip}', max_requests)
 
-    def _is_list_route_rate_limited(self, request):
-        if not is_watched_public_route(request):
+    def _is_list_route_rate_limited(self, client_ip, route_name):
+        if not route_name:
             return False
         max_requests = int(getattr(
             settings,
             'PUBLIC_LIST_RATE_LIMIT_PER_MINUTE',
             self.list_rate_limit_max_requests,
         ))
-        route_name = route_name_for_path(request.path_info)
-        key = f'public-list-rate:{self._client_ip(request)}:{route_name}'
+        key = f'public-list-rate:{client_ip}:{route_name}'
         return self._hit_limit(key, max_requests)
 
-    def _is_fingerprint_rate_limited(self, request):
-        if not is_watched_public_route(request):
+    def _is_fingerprint_rate_limited(self, request, client_ip, route_name):
+        if not route_name:
             return False
         max_requests = int(getattr(
             settings,
             'PUBLIC_FINGERPRINT_RATE_LIMIT_PER_MINUTE',
             self.fingerprint_rate_limit_max_requests,
         ))
-        key = f'public-fingerprint-rate:{self._client_ip(request)}:{request_fingerprint(request)}'
+        key = f'public-fingerprint-rate:{client_ip}:{request_fingerprint(request)}'
         return self._hit_limit(key, max_requests)
 
     def _hit_limit(self, key, max_requests):

@@ -54,17 +54,9 @@ class Command(BaseCommand):
         body = strip_leading_markdown_title(body, title)
         article.title = title[:200]
         article.body = append_source_link(body, source_url)
-        article.title_en = (rewritten.get('title_en') or '')[:200]
-        article.body_en = strip_source_link_lines(rewritten.get('body_en') or '')
-        if article.title_en:
-            article.body_en = strip_leading_markdown_title(article.body_en, article.title_en)
-        article.seo_description_en = rewritten.get('seo_description_en') or ''
         article.save(update_fields=[
             'title',
             'body',
-            'title_en',
-            'body_en',
-            'seo_description_en',
             'last_modify_time',
         ])
 

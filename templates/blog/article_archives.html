@@ -1,62 +1,54 @@
 {% extends 'share_layout/base.html' %}
 {% load blog_tags %}
-{% load cache %}
-{% load i18n %}
+
 {% block header %}
-
-    <title>{% trans 'article archive' %} | {{ SITE_NAME }}</title>
-
-    <meta name="description" content="{% trans 'Browse the full article archive organized by year and month.' %}"/>
-    <meta name="keywords" content="{% trans 'article archive' %}, {{ SITE_KEYWORDS }}"/>
+    <title>文章归档 | {{ SITE_NAME }}</title>
+    <meta name="description" content="按年份与月份浏览全部技术摘要归档。"/>
+    <meta name="keywords" content="文章归档, {{ SITE_KEYWORDS }}"/>
     <link rel="canonical" href="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}"/>
     <meta property="og:type" content="website"/>
-    <meta property="og:title" content="{% trans 'article archive' %} | {{ SITE_NAME }}"/>
-    <meta property="og:description" content="{% trans 'Browse the full article archive organized by year and month.' %}"/>
+    <meta property="og:title" content="文章归档 | {{ SITE_NAME }}"/>
+    <meta property="og:description" content="按年份与月份浏览全部技术摘要归档。"/>
     <meta property="og:url" content="{{ request.get_full_path }}"/>
     <meta property="og:site_name" content="{{ SITE_NAME }}"/>
-
 {% endblock %}
+
 {% block content %}
-    <div class="mx-auto max-w-6xl px-4 py-4 lg:px-6 lg:py-6">
-        <div class="grid gap-6 lg:grid-cols-[1fr_300px]">
-            <main>
-                {# Page Header #}
-                <div class="mb-6">
-                    <h1 class="text-xl font-bold text-foreground m-0">{% trans 'article archive' %}</h1>
-                    <p class="mt-1 text-sm text-muted-foreground">
-                        {% blocktrans count count=article_list|length %}{{ count }} article{% plural %}{{ count }} articles{% endblocktrans %}
+    <div id="main" class="editorial-shell mx-auto max-w-container-max px-4 pb-20 pt-8 md:px-8">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <main class="min-w-0 lg:col-span-8">
+                <div class="editorial-section-heading mb-7">
+                    <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">时间脉络</p>
+                    <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[32px]">文章归档</h1>
+                    <p class="mt-2 text-sm text-muted-foreground">
+                        共收录 {{ article_list|length }} 篇技术文章
                     </p>
                 </div>
 
-                {# Archive Timeline Card #}
-                <div class="rounded-xl border border-border bg-card p-6">
+                <div class="rounded-2xl border border-border bg-card p-6 shadow-card md:p-8">
                     {% regroup article_list by pub_time.year as year_post_group %}
 
                     {% for year in year_post_group %}
                         <div class="mb-8 last:mb-0">
-                            {# Year Header #}
-                            <h2 class="mb-4 text-lg font-bold text-foreground m-0">
-                                {{ year.grouper }}
+                            <h2 class="mb-4 mt-0 font-headline text-lg font-bold text-foreground">
+                                {{ year.grouper }} 年
                             </h2>
 
                             {% regroup year.list by pub_time.month as month_post_group %}
 
                             {% for month in month_post_group %}
-                                <div class="mb-4 last:mb-0 ml-2">
-                                    {# Month Header #}
-                                    <h3 class="mb-2 text-sm font-semibold text-muted-foreground m-0">
-                                        {% blocktrans with month=month.grouper %}{{ month }} month{% endblocktrans %}
+                                <div class="mb-5 ml-2 last:mb-0">
+                                    <h3 class="mb-2.5 mt-0 text-xs font-semibold uppercase tracking-wider text-primary-600">
+                                        {{ month.grouper }} 月
                                     </h3>
 
-                                    {# Articles in this month #}
-                                    <div class="flex flex-col gap-2 border-l-2 border-border pl-4">
+                                    <div class="flex flex-col gap-3 border-l-2 border-border pl-4">
                                         {% for article in month.list %}
                                             <div class="group flex items-start gap-3">
-                                                {# Timeline dot #}
-                                                <div class="-ml-[1.3rem] mt-1.5 size-2.5 shrink-0 rounded-full bg-border transition-colors group-hover:bg-primary"></div>
-                                                <div class="flex-1">
+                                                <div class="-ml-[1.35rem] mt-2 size-2.5 shrink-0 rounded-full border-2 border-card bg-border transition-colors group-hover:bg-primary-600"></div>
+                                                <div class="min-w-0 flex-1">
                                                     <a href="{{ article.get_absolute_url }}"
-                                                       class="text-sm font-medium text-foreground transition-colors hover:text-primary">
+                                                       class="text-[15px] font-medium text-foreground transition-colors group-hover:text-primary-600">
                                                         {{ article.get_title }}
                                                     </a>
                                                     <div class="mt-0.5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -77,12 +69,11 @@
                 </div>
             </main>
 
-            {# Sidebar #}
-            <div class="hidden lg:block">
-                <div class="sticky top-20">
+            <aside class="editorial-sidebar lg:col-span-4">
+                <div class="space-y-5 lg:sticky lg:top-24">
                     {% load_sidebar user 'i' %}
                 </div>
-            </div>
+            </aside>
         </div>
     </div>
 {% endblock %}

@@ -84,13 +84,6 @@ class BlogTagsTest(BaseTestCase):
 
         self.assertEqual(result, '/news/?page=2')
 
-    def test_localized_next_url_adds_english_prefix(self):
-        request = self.factory.get('/news/', {'page': '2'})
-
-        result = localized_next_url({'request': request}, 'en')
-
-        self.assertEqual(result, '/en/news/?page=2')
-
     def test_localized_next_url_switches_english_home_to_chinese_home(self):
         request = self.factory.get('/en/')
 

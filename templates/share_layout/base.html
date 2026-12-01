@@ -5,7 +5,7 @@
 {% load vite_tags %}
 {% get_current_language as LANGUAGE_CODE %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'zh-hans' }}" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# article: http://ogp.me/ns/article#">
+<html lang="zh-Hans" prefix="og: http://ogp.me/ns# fb: http://ogp.me/ns/fb# article: http://ogp.me/ns/article#">
 <head>
     {% load blog_tags %}
 
@@ -71,7 +71,7 @@
     </script>
 
     <!-- RSS和图标 -->
-    <link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} &raquo; Feed" href="/feed"/>
+    <link rel="alternate" type="application/rss+xml" title="{{ SITE_NAME }} &raquo; Feed" href="/feed/"/>
     <link rel="icon" href="{% static 'blog/favicon.svg' %}" type="image/svg+xml"/>
     <link rel="apple-touch-icon" href="{% static 'blog/favicon.svg' %}"/>
 
@@ -79,12 +79,12 @@
     <style>
         :root {
             /* bootstrap token：与 main.css 的 --background/--foreground 保持同值 */
-            --bootstrap-bg-light: 251 248 252;
-            --bootstrap-fg-light: 27 27 30;
-            --bootstrap-bg-dark: 15 23 42;
-            --bootstrap-fg-dark: 226 232 240;
-            --bootstrap-skeleton-base: 243 244 246;
-            --bootstrap-skeleton-high: 229 231 235;
+            --bootstrap-bg-light: 248 250 252;
+            --bootstrap-fg-light: 15 23 42;
+            --bootstrap-bg-dark: 11 17 32;
+            --bootstrap-fg-dark: 241 245 249;
+            --bootstrap-skeleton-base: 241 245 249;
+            --bootstrap-skeleton-high: 226 232 240;
         }
 
         html[data-theme="dark"],
@@ -102,8 +102,8 @@
         body {
             margin: 0;
             padding: 0;
-            font-family: "Avenir Next", "Segoe UI Variable Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-            line-height: 1.6;
+            font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            line-height: 1.65;
         }
 
         #page {
@@ -163,6 +163,7 @@
 <body data-color-scheme="{{ COLOR_SCHEME|default:'purple' }}"
       data-authenticated="{% if user.is_authenticated %}true{% else %}false{% endif %}"
       x-data="{ searchOpen: false }">
+<div id="readProgress" class="editorial-read-progress" aria-hidden="true"></div>
 <div id="page" class="hfeed site flex min-h-screen flex-col">
     {% load i18n %}
     {% include 'share_layout/nav.html' %}

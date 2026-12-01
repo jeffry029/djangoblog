@@ -101,8 +101,8 @@ class SeoProcessorTest(TestCase):
         self.assertEqual(result1['SITE_NAME'], result2['SITE_NAME'])
         self.assertEqual(result1['SITE_DESCRIPTION'], result2['SITE_DESCRIPTION'])
 
-    def test_processor_uses_english_site_identity_for_english_locale(self):
-        """测试英文语言下站点名和 slogan 使用英文配置"""
+    def test_processor_keeps_chinese_site_identity_under_english_override(self):
+        """测试站点名和 slogan 始终保持中文配置"""
         BlogSettings.objects.update_or_create(
             id=1,
             defaults={
@@ -118,11 +118,11 @@ class SeoProcessorTest(TestCase):
         cache.clear()
 
         with translation.override('en'):
-            result = seo_processor(self.factory.get('/en/'))
+            result = seo_processor(self.factory.get('/'))
 
-        self.assertEqual(result['SITE_NAME'], 'Developer Radar')
-        self.assertEqual(result['SITE_DESCRIPTION'], 'English slogan')
-        self.assertEqual(result['SITE_SEO_DESCRIPTION'], 'English SEO')
+        self.assertEqual(result['SITE_NAME'], '开发者雷达')
+        self.assertEqual(result['SITE_DESCRIPTION'], '中文 slogan')
+        self.assertEqual(result['SITE_SEO_DESCRIPTION'], '中文 SEO')
 
     def test_get_blog_setting_backfills_english_site_identity(self):
         """测试旧站点配置会补全英文站点名和 slogan 默认值"""

@@ -200,7 +200,7 @@ def title_search_view(request):
 
     if query:
         article_results = Article.objects.filter(
-            Q(title__icontains=query) | Q(title_en__icontains=query),
+            title__icontains=query,
             type='a',
             status='p',
         ).select_related('category', 'author').prefetch_related('tags')[:30]
@@ -279,14 +279,20 @@ class ArticleDetailView(DetailView):
         from django.utils.text import Truncator
         from djangoblog.utils import CommonMarkdown
         
-        # 处理description：markdown -> HTML -> 纯文本，彻底去除格式
+        # 处理description：markdown -> HTML -> 纯文本，彻底去除格式（按文章修改时间戳缓存）
         if article.get_seo_description():
             description = article.get_seo_description()
         else:
-            html_content = CommonMarkdown.get_markdown(article.get_body())
-            description = strip_tags(html_content)
-            description = ' '.join(description.split())  # 规范化空白字符
-            description = Truncator(description).chars(150, truncate='...')
+            modified = getattr(article, 'last_modify_time', None) or getattr(article, 'pub_time', None)
+            stamp = int(modified.timestamp()) if modified else 0
+            desc_cache_key = f'article_seo_desc_v1:{article.pk}:{stamp}'
+            description = cache.get(desc_cache_key)
+            if description is None:
+                html_content = CommonMarkdown.get_markdown(article.get_body())
+                description = strip_tags(html_content)
+                description = ' '.join(description.split())  # 规范化空白字符
+                description = Truncator(description).chars(150, truncate='...')
+                cache.set(desc_cache_key, description, 36000)
         
         # 处理keywords：去除空格，用逗号分隔
         tags = [tag.name.strip() for tag in article.tags.all()]
@@ -295,20 +301,7 @@ class ArticleDetailView(DetailView):
         context['seo_title'] = f"{article.get_title()} | {blog_setting.get_site_name()}"
         context['seo_description'] = description
         context['seo_keywords'] = keywords
-        current_language = translation.get_language() or settings.LANGUAGE_CODE
-        has_english_content = article.has_english_content()
-        if article._is_english_language(current_language) and not has_english_content:
-            context['canonical_url'] = article.get_full_url_for_language(settings.LANGUAGE_CODE)
-            context['robots_meta'] = 'noindex, follow'
-        else:
-            context['canonical_url'] = article.get_full_url_for_language(current_language)
-
-        alternate_urls = {
-            'zh_hans': article.get_full_url_for_language('zh-hans'),
-        }
-        if has_english_content:
-            alternate_urls['en'] = article.get_full_url_for_language('en')
-        context['alternate_urls'] = alternate_urls
+        context['canonical_url'] = article.get_full_url()
         
         # 触发文章详情加载钩子，让插件可以添加额外的上下文数据
         from djangoblog.plugin_manage.hook_constants import ARTICLE_DETAIL_LOAD

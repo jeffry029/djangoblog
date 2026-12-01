@@ -11,7 +11,7 @@ function initCodeCopy(root) {
   scope.querySelectorAll('.article.prose pre').forEach(function (pre) {
     if (pre.querySelector('.copy-code-btn')) return;
     var btn = document.createElement('button');
-    btn.className = 'copy-code-btn absolute right-2 top-2 flex items-center gap-1 rounded-md border border-border/60 bg-card/80 px-2 py-1 text-[11px] text-muted-foreground backdrop-blur-sm transition-all hover:border-primary/40 hover:text-primary opacity-0 group-hover/pre:opacity-100';
+    btn.className = 'copy-code-btn absolute right-2.5 top-2.5 flex items-center gap-1 rounded-md border border-slate-600/60 bg-slate-800/90 px-2.5 py-1 text-[11px] font-medium text-slate-200 backdrop-blur-sm transition-all hover:border-blue-400/70 hover:text-white opacity-0 group-hover/pre:opacity-100';
     btn.innerHTML = COPY_SVG;
     btn.setAttribute('aria-label', '复制代码');
     pre.classList.add('relative', 'group/pre');

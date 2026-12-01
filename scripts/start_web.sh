@@ -10,11 +10,16 @@ cd "${DJANGOBLOG_PROJECT_DIR}"
 PYTHON_BIN="${DJANGOBLOG_PYTHON:-python}"
 GUNICORN_BIN="${DJANGOBLOG_GUNICORN:-gunicorn}"
 NPM_BIN="${DJANGOBLOG_NPM:-npm}"
-HOST="${WEB_HOST:-0.0.0.0}"
+HOST="${WEB_HOST:-127.0.0.1}"
 PORT="${WEB_PORT:-8000}"
 WORKERS="${GUNICORN_WORKERS:-2}"
 THREADS="${GUNICORN_THREADS:-4}"
-WORKER_CLASS="${GUNICORN_WORKER_CLASS:-gevent}"
+WORKER_CLASS="${GUNICORN_WORKER_CLASS:-gthread}"
+MAX_REQUESTS="${GUNICORN_MAX_REQUESTS:-1000}"
+MAX_REQUESTS_JITTER="${GUNICORN_MAX_REQUESTS_JITTER:-100}"
+BACKLOG="${GUNICORN_BACKLOG:-2048}"
+TIMEOUT="${GUNICORN_TIMEOUT:-30}"
+KEEPALIVE="${GUNICORN_KEEPALIVE:-5}"
 BUILD_FRONTEND="${BUILD_FRONTEND:-True}"
 NPM_REGISTRY="${NPM_REGISTRY:-}"
 
@@ -30,12 +35,17 @@ fi
 
 "${PYTHON_BIN}" manage.py migrate --noinput
 "${PYTHON_BIN}" manage.py collectstatic --noinput
-"${PYTHON_BIN}" manage.py compress --force
+"${PYTHON_BIN}" manage.py compress --force || true
 
 exec "${GUNICORN_BIN}" djangoblog.wsgi:application \
   --bind "${HOST}:${PORT}" \
   --workers "${WORKERS}" \
   --threads "${THREADS}" \
   --worker-class "${WORKER_CLASS}" \
+  --max-requests "${MAX_REQUESTS}" \
+  --max-requests-jitter "${MAX_REQUESTS_JITTER}" \
+  --backlog "${BACKLOG}" \
+  --timeout "${TIMEOUT}" \
+  --keep-alive "${KEEPALIVE}" \
   --access-logfile - \
   --error-logfile -

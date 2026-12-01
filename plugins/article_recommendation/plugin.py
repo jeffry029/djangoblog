@@ -1,4 +1,5 @@
 import logging
+from django.utils import translation
 from djangoblog.plugin_manage.base_plugin import BasePlugin
 from djangoblog.plugin_manage import hooks
 from djangoblog.plugin_manage.hook_constants import ARTICLE_DETAIL_LOAD

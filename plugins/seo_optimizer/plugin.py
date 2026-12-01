@@ -117,7 +117,7 @@ class SeoOptimizerPlugin(BasePlugin):
         # BreadcrumbList 结构化数据
         breadcrumb_items = [
             {"@type": "ListItem", "position": 1, "name": blog_setting.get_site_name(), "item": request.build_absolute_uri('/')},
-            {"@type": "ListItem", "position": 2, "name": "Tags" if translation.get_language().startswith('en') else "标签", "item": request.build_absolute_uri('/tag/')},
+            {"@type": "ListItem", "position": 2, "name": "标签", "item": request.build_absolute_uri('/tag/')},
             {"@type": "ListItem", "position": 3, "name": tag.get_name(), "item": request.build_absolute_uri()}
         ]
         
@@ -141,7 +141,7 @@ class SeoOptimizerPlugin(BasePlugin):
         # BreadcrumbList 结构化数据
         breadcrumb_items = [
             {"@type": "ListItem", "position": 1, "name": blog_setting.get_site_name(), "item": request.build_absolute_uri('/')},
-            {"@type": "ListItem", "position": 2, "name": "Authors" if translation.get_language().startswith('en') else "作者", "item": request.build_absolute_uri('/author/')},
+            {"@type": "ListItem", "position": 2, "name": "作者", "item": request.build_absolute_uri('/author/')},
             {"@type": "ListItem", "position": 3, "name": author_name, "item": request.build_absolute_uri()}
         ]
         

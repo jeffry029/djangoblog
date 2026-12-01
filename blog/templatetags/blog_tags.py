@@ -7,7 +7,7 @@ import urllib
 
 from django import template
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404
 from django.template.defaultfilters import stringfilter
 from django.templatetags.static import static
@@ -47,11 +47,8 @@ def localized_next_url(context, language_code):
     target_prefix = target[:-1] if target.endswith('/') else target
 
     path_without_prefix = path
-    for code, _label in settings.LANGUAGES:
-        with translation.override(code):
-            prefix = reverse('blog:index')
-        prefix = prefix[:-1] if prefix.endswith('/') else prefix
-        if prefix and (path == prefix or path.startswith(prefix + '/') or path.startswith(prefix + '?')):
+    for prefix in ('/en', '/zh-hans', '/zh-hant'):
+        if path == prefix or path.startswith(prefix + '/') or path.startswith(prefix + '?'):
             path_without_prefix = path[len(prefix):] or '/'
             break
 
@@ -121,6 +118,30 @@ def news_tags(value):
     return normalize_news_tags(value.split(','))
 
 
+def _article_cache_stamp(article):
+    modified = getattr(article, 'last_modify_time', None) or getattr(article, 'pub_time', None)
+    if modified is None:
+        return '0'
+    try:
+        return str(int(modified.timestamp()))
+    except (TypeError, ValueError, AttributeError):
+        return '0'
+
+
+def _get_cached_article_markdown_html(article):
+    body = _strip_article_source_link_lines(article.get_body() if hasattr(article, 'get_body') else article.body)
+    article_id = getattr(article, 'pk', None)
+    if article_id:
+        cache_key = f'article_md_html_v1:{article_id}:{_article_cache_stamp(article)}'
+        cached = cache.get(cache_key)
+        if cached is not None:
+            return cached
+        html_content = CommonMarkdown.get_markdown(body)
+        cache.set(cache_key, html_content, 36000)
+        return html_content
+    return CommonMarkdown.get_markdown(body)
+
+
 @register.simple_tag(takes_context=True)
 def render_article_content(context, article, is_summary=False):
     """
@@ -133,11 +154,9 @@ def render_article_content(context, article, is_summary=False):
     """
     if not article or not hasattr(article, 'body'):
         return ''
-    
-    body = _strip_article_source_link_lines(article.get_body() if hasattr(article, 'get_body') else article.body)
 
-    # 先转换Markdown为HTML
-    html_content = CommonMarkdown.get_markdown(body)
+    # 先转换Markdown为HTML（按 pk + 修改时间戳缓存）
+    html_content = _get_cached_article_markdown_html(article)
     
     # 如果是摘要模式，先截断内容再应用插件
     if is_summary:
@@ -187,16 +206,25 @@ def article_summary_text(context, article):
     from django.template.defaultfilters import truncatechars
     from djangoblog.utils import get_blog_setting
 
-    body = _strip_article_source_link_lines(article.get_body() if hasattr(article, 'get_body') else article.body)
-    html_content = CommonMarkdown.get_markdown(body)
-    soup = BeautifulSoup(html_content, 'html.parser')
-    for tag in soup.find_all(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'code', 'pre', 'script', 'style']):
-        tag.decompose()
-
-    text = strip_tags(str(soup))
-    text = re.sub(r'\s+', ' ', text).strip()
     summary_length = min(get_blog_setting().article_sub_length, 180)
-    text = truncatechars(text, summary_length)
+    article_id = getattr(article, 'pk', None)
+    text = None
+    cache_key = None
+    if article_id:
+        cache_key = f'article_summary_text_v1:{article_id}:{_article_cache_stamp(article)}:{summary_length}'
+        text = cache.get(cache_key)
+
+    if text is None:
+        html_content = _get_cached_article_markdown_html(article)
+        soup = BeautifulSoup(html_content, 'html.parser')
+        for tag in soup.find_all(['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'code', 'pre', 'script', 'style']):
+            tag.decompose()
+
+        text = strip_tags(str(soup))
+        text = re.sub(r'\s+', ' ', text).strip()
+        text = truncatechars(text, summary_length)
+        if cache_key:
+            cache.set(cache_key, text, 36000)
 
     query = context.get('query')
     if query:
@@ -245,9 +273,29 @@ def _strip_article_source_link_lines(body):
 
 
 @register.simple_tag
+def article_reading_minutes(article):
+    if not article or not hasattr(article, 'body'):
+        return 1
+    from blog.services.bilingual import compute_reading_minutes
+
+    body = _strip_article_source_link_lines(
+        article.get_body() if hasattr(article, 'get_body') else article.body
+    )
+    return compute_reading_minutes(body)
+
+
+@register.simple_tag
 def get_markdown_toc(content):
-    from djangoblog.utils import CommonMarkdown
-    body, toc = CommonMarkdown.get_markdown_with_toc(content)
+    raw_content = str(content or '')
+    if not raw_content:
+        return ''
+    digest = hashlib.sha256(raw_content.encode('utf-8')).hexdigest()[:16]
+    cache_key = f'article_md_toc_v1:{digest}'
+    toc = cache.get(cache_key)
+    if toc is None:
+        from djangoblog.utils import CommonMarkdown
+        _body, toc = CommonMarkdown.get_markdown_with_toc(raw_content)
+        cache.set(cache_key, toc, 36000)
     return mark_safe(toc)
 
 
@@ -256,7 +304,7 @@ def current_nav_item(request):
     """Determine the active navigation item based on the current URL path."""
     path = getattr(request, 'path', '') or ''
     path_parts = path.lstrip('/').split('/', 1)
-    language_codes = {code.lower() for code, _name in settings.LANGUAGES}
+    language_codes = {code.lower() for code, _name in settings.LANGUAGES} | {'en', 'zh-hans', 'zh-hant'}
     if path_parts[0].lower() in language_codes:
         path = f'/{path_parts[1]}' if len(path_parts) > 1 else '/'
 
@@ -413,19 +461,28 @@ def load_sidebar(user, linktype):
         commment_list = Comment.objects.filter(
             is_enable=True
         ).select_related('author').order_by('-id')[:blogsetting.sidebar_comment_count]
-        # 标签云 — 按文章数排序，取 top 20，size = (count/avg)*5+10
+        # 标签云 — 单次聚合查询统计已发布文章数，避免 N+1 查询，取 top 20
         increment = 5
-        tags = Tag.objects.all()
+        top_tags = list(
+            Tag.objects.annotate(
+                article_count=Count(
+                    'article',
+                    filter=Q(article__status='p'),
+                    distinct=True,
+                )
+            )
+            .filter(article_count__gt=0)
+            .order_by('-article_count', 'name')[:20]
+        )
         sidebar_tags = None
-        if tags and len(tags) > 0:
-            s = sorted(
-                [t for t in [(t, t.get_article_count()) for t in tags] if t[1]],
-                key=lambda x: x[1], reverse=True
-            )[:20]
-            count = sum([t[1] for t in s])
+        if top_tags:
+            s = [(t, t.article_count) for t in top_tags]
+            count = sum(item[1] for item in s)
             dd = 1 if (count == 0 or not len(s)) else count / len(s)
-            sidebar_tags = list(
-                map(lambda x: (x[0], x[1], (x[1] / dd) * increment + 10), s))
+            sidebar_tags = [
+                (tag, item_count, (item_count / dd) * increment + 10)
+                for tag, item_count in s
+            ]
 
         value = {
             'recent_articles': recent_articles,
@@ -541,12 +598,13 @@ def load_pagination_info(page_obj, page_type, tag_name, pagination_slug=None):
 
 
 @register.inclusion_tag('blog/tags/article_info.html')
-def load_article_detail(article, isindex, user, query=None):
+def load_article_detail(article, isindex, user, query=None, is_lead=False):
     """
     加载文章详情
     :param article:
     :param isindex:是否列表页，若是列表页只显示摘要
     :param query: 搜索查询词（用于高亮）
+    :param is_lead: 是否为首篇精选卡片
     :return:
     """
     from djangoblog.utils import get_blog_setting
@@ -557,6 +615,7 @@ def load_article_detail(article, isindex, user, query=None):
         'isindex': isindex,
         'user': user,
         'query': query,  # 传递查询词
+        'is_lead': bool(is_lead),
         'open_site_comment': blogsetting.open_site_comment,
     }
 

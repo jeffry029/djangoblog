@@ -1,6 +1,5 @@
 {% extends 'share_layout/base.html' %}
 {% load blog_tags %}
-{% load i18n %}
 
 {% block header %}
     <title>{{ seo_title|default:SITE_NAME }}</title>
@@ -9,65 +8,74 @@
 {% endblock %}
 
 {% block content %}
-    <div class="editorial-shell editorial-list-shell mx-auto w-full max-w-container-max px-4 pb-20 pt-24 md:px-8">
-        <main class="min-w-0">
-            <div class="editorial-section-heading mb-7 flex items-end justify-between gap-4">
-                <div>
-                    {% if page_type == "分类目录归档" %}
-                        <p class="mb-2 text-[13px] font-medium text-muted-foreground">{% trans 'Category' %}</p>
-                        <h1 class="m-0 font-headline text-[28px] font-bold leading-tight text-primary-600 md:text-[32px]">{{ tag_name }}</h1>
-                    {% elif page_type == "分类标签归档" %}
-                        <p class="mb-2 text-[13px] font-medium text-muted-foreground">{% trans 'Tag' %}</p>
-                        <h1 class="m-0 font-headline text-[28px] font-bold leading-tight text-primary-600 md:text-[32px]">{{ tag_name }}</h1>
-                    {% elif page_type == "作者文章归档" %}
-                        <p class="mb-2 text-[13px] font-medium text-muted-foreground">{% trans 'Author' %}</p>
-                        <h1 class="m-0 font-headline text-[28px] font-bold leading-tight text-primary-600 md:text-[32px]">{{ tag_name }}</h1>
-                    {% else %}
-                        <p class="mb-2 text-[13px] font-medium text-muted-foreground">{% trans 'AI curated engineering notes' %}</p>
-                        <h1 class="m-0 font-headline text-[28px] font-bold leading-tight text-primary-600 md:text-[32px]">{% trans 'Tech Briefs' %}</h1>
-                        <p class="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
-                            {{ SITE_DESCRIPTION }}
-                        </p>
-                        <div x-data="bookmarkButton" class="mt-3 flex items-center gap-4 text-[13px] font-medium text-muted-foreground">
-                            <span class="inline-flex items-center gap-1">
-                                <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                                </svg>
-                                <span x-text="totalViews.toLocaleString() + ' {% trans 'views' %}'" x-show="!loading"></span>
-                                <span x-show="loading">---</span>
-                            </span>
-                            <button @click="addBookmark()"
-                                    :class="isBookmarked ? 'text-primary-600' : ''"
-                                    class="inline-flex items-center gap-1 rounded-md border border-border/50 bg-secondary px-2 py-0.5 text-[13px] font-medium transition-colors hover:border-primary-600/40 hover:bg-primary-600/10 hover:text-primary-600"
-                                    :disabled="isBookmarked">
-                                <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
-                                </svg>
-                                <span x-text="isBookmarked ? '{% trans 'Bookmarked' %}' : '{% trans 'Bookmark site' %}'"></span>
-                            </button>
-                        </div>
-                    {% endif %}
-                </div>
-            </div>
-
-            {% if SHOW_API_PROMO %}
-                {% include 'share_layout/api_promo.html' %}
-            {% endif %}
-
-            <div class="editorial-feed-list">
-                {% for article in article_list %}
-                    {% load_article_detail article True user %}
-                {% empty %}
-                    <div class="rounded-lg border border-border/40 bg-card p-8 text-sm text-muted-foreground shadow-card">
-                        {% trans 'No articles yet.' %}
+    <div id="main" class="editorial-shell mx-auto w-full max-w-container-max px-4 pb-20 pt-8 md:px-8">
+        <div class="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <main class="min-w-0 lg:col-span-8">
+                <div class="editorial-section-heading mb-7 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+                    <div class="min-w-0">
+                        {% if page_type == "分类目录归档" %}
+                            <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">分类归档</p>
+                            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[32px]">{{ tag_name }}</h1>
+                        {% elif page_type == "分类标签归档" %}
+                            <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">话题标签</p>
+                            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[32px]"># {{ tag_name }}</h1>
+                        {% elif page_type == "作者文章归档" %}
+                            <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">作者归档</p>
+                            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[32px]">{{ tag_name }}</h1>
+                        {% else %}
+                            <p class="mb-2 text-[12px] font-semibold uppercase tracking-wider text-primary-600">AI 工程笔记 · 中文精选</p>
+                            <h1 class="m-0 font-headline text-[28px] font-bold leading-tight tracking-tight text-foreground md:text-[34px]">技术简报</h1>
+                            <p class="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground">
+                                {{ SITE_DESCRIPTION }}
+                            </p>
+                            <div x-data="bookmarkButton" class="mt-3.5 flex flex-wrap items-center gap-3 text-[13px] font-medium text-muted-foreground">
+                                <span class="editorial-chip">
+                                    <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                    </svg>
+                                    <span x-text="totalViews.toLocaleString() + ' 次阅读'" x-show="!loading"></span>
+                                    <span x-show="loading">---</span>
+                                </span>
+                                <button type="button"
+                                        @click="addBookmark()"
+                                        :class="isBookmarked ? 'border-primary-500/50 bg-primary-600/10 text-primary-600' : ''"
+                                        class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-3 py-1 text-[12px] font-medium text-foreground shadow-card transition-colors hover:border-primary-500/40 hover:text-primary-600"
+                                        :disabled="isBookmarked">
+                                    <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+                                    </svg>
+                                    <span x-text="isBookmarked ? '已收藏本站' : '收藏本站'"></span>
+                                </button>
+                            </div>
+                        {% endif %}
                     </div>
-                {% endfor %}
-            </div>
+                </div>
 
-            {% if is_paginated %}
-                {% load_pagination_info page_obj page_type tag_name pagination_slug %}
-            {% endif %}
-        </main>
+                {% if SHOW_API_PROMO %}{% include 'share_layout/api_promo.html' %}{% endif %}
+
+                <div class="editorial-feed-list">
+                    {% for article in article_list %}
+                        {% if forloop.first and not page_type and not is_paginated or forloop.first and not page_type and page_obj.number == 1 %}
+                            {% load_article_detail article True user is_lead=True %}
+                        {% else %}
+                            {% load_article_detail article True user %}
+                        {% endif %}
+                    {% empty %}
+                        <div class="rounded-xl border border-border bg-card p-8 text-sm text-muted-foreground shadow-card">
+                            暂无已发布文章。
+                        </div>
+                    {% endfor %}
+                </div>
+
+                {% if is_paginated %}{% load_pagination_info page_obj page_type tag_name pagination_slug %}{% endif %}
+            </main>
+
+            <aside class="editorial-sidebar lg:col-span-4">
+                <div class="space-y-5 lg:sticky lg:top-24">
+                    {% load_sidebar user "i" %}
+                </div>
+            </aside>
+        </div>
     </div>
 {% endblock %}

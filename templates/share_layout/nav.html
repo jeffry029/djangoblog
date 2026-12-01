@@ -1,154 +1,113 @@
 {% load blog_tags %}
-{% load i18n %}
+{% load static %}
 
-<header class="editorial-nav fixed top-0 z-50 w-full border-b border-border/30 bg-background/80 backdrop-blur-md"
-        @keydown.ctrl.k.window.prevent="document.getElementById('header-search-input')?.focus()"
-        @keydown.meta.k.window.prevent="document.getElementById('header-search-input')?.focus()">
-    <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-lg focus:bg-primary-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg">
-        {% trans 'Skip to content' %}
-    </a>
-    <div class="mx-auto flex h-16 max-w-container-max items-center justify-between gap-6 px-4 md:px-8">
-        <div class="flex min-w-0 items-center gap-8">
-            <a href="{% url 'blog:index' %}" class="group flex shrink-0 flex-col leading-none" aria-label="{{ SITE_NAME }}">
-                <span class="font-headline text-[1.35rem] font-extrabold tracking-tight text-primary-600 transition-colors group-hover:text-primary-500">
-                    {{ SITE_NAME }}
-                </span>
-                {% if SITE_DESCRIPTION %}
-                    <span class="mt-1 hidden text-[11px] font-medium tracking-wide text-muted-foreground sm:block">
-                        {{ SITE_DESCRIPTION }}
+<div class="sticky top-3 z-50 mx-auto mt-3 w-full max-w-container-max px-4 md:px-8">
+    <header class="editorial-nav editorial-nav-bar rounded-2xl px-4 md:px-5"
+            @keydown.ctrl.k.window.prevent="document.getElementById('header-search-input')?.focus()"
+            @keydown.meta.k.window.prevent="document.getElementById('header-search-input')?.focus()">
+        <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[200] focus:rounded-lg focus:bg-primary-600 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg">
+            跳到正文
+        </a>
+        <div class="flex h-16 items-center justify-between gap-4">
+            <a href="{% url 'blog:index' %}" class="group flex min-w-0 shrink-0 items-center gap-3 leading-none" aria-label="{{ SITE_NAME }}">
+                <img src="{% static 'blog/favicon.svg' %}" alt="{{ SITE_NAME }}" class="size-8 shrink-0 rounded-lg shadow-sm" width="32" height="32"/>
+                <span class="flex min-w-0 flex-col">
+                    <span class="font-headline text-[16px] font-bold tracking-tight text-foreground transition-colors group-hover:text-primary-600">
+                        {{ SITE_NAME }}
                     </span>
-                {% endif %}
+                    {% if SITE_DESCRIPTION %}
+                        <span class="mt-1 hidden max-w-[230px] truncate text-[11px] font-medium text-muted-foreground xl:block">
+                            {{ SITE_DESCRIPTION }}
+                        </span>
+                    {% endif %}
+                </span>
             </a>
 
-            <nav class="hidden items-center gap-6 lg:flex"
-                 aria-label="{% trans 'Primary' %}">
+            <nav class="editorial-nav-tabs hidden items-center gap-1 rounded-xl p-1 lg:flex"
+                 aria-label="主导航">
                 {% current_nav_item request as nav_active %}
                 <a href="{% url 'blog:index' %}"
                    class="editorial-nav-link {% if nav_active == 'index' %}is-active{% endif %}"
                    {% if nav_active == 'index' %}aria-current="page"{% endif %}>
-                    {% trans 'Tech Briefs' %}
+                    <svg class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2"/>
+                    </svg>
+                    技术摘要
                 </a>
 
                 <a href="{% url 'blog:news' %}"
                    class="editorial-nav-link {% if nav_active == 'news' %}is-active{% endif %}"
                    {% if nav_active == 'news' %}aria-current="page"{% endif %}>
-                    {% trans 'AI News' %}
+                    <svg class="size-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    AI 新闻
                 </a>
             </nav>
-        </div>
 
-        <div class="flex items-center gap-3">
-            <form action="{% url 'search' %}" method="get"
-                  class="hidden h-9 w-52 items-center gap-2 rounded-lg bg-secondary px-3 transition-all duration-300 focus-within:w-64 focus-within:bg-card focus-within:ring-1 focus-within:ring-primary-600/50 sm:flex">
-                <input id="header-search-input"
-                       name="q"
-                       type="search"
-                       placeholder="{% trans 'Search tech briefs/news...' %}"
-                       aria-label="{% trans 'Search tech briefs and AI news' %}"
-                       class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none"/>
-                <svg class="size-4 shrink-0 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-            </form>
-
-            <button type="button"
-                    class="flex size-9 items-center justify-center rounded-lg text-primary-600 transition-colors hover:bg-secondary"
-                    @click="window.themeManager && window.themeManager.toggle()"
-                    aria-label="{% trans 'Toggle theme' %}">
-                <svg class="size-[18px] theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
-                </svg>
-                <svg class="size-[18px] theme-icon-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
-                </svg>
-            </button>
-
-            {% get_current_language as CURRENT_LANGUAGE %}
-            {% localized_next_url 'zh-hans' as NEXT_ZH %}
-            {% localized_next_url 'en' as NEXT_EN %}
-            <form action="{% url 'set_language' %}" method="post" class="editorial-language-switcher hidden sm:flex" aria-label="{% trans 'Language' %}">
-                {% csrf_token %}
-                <svg class="editorial-language-icon" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0 0c2.2 0 4-4.03 4-9s-1.8-9-4-9-4 4.03-4 9 1.8 9 4 9zM3.6 9h16.8M3.6 15h16.8"/>
-                </svg>
-                <button type="submit"
-                        name="language"
-                        value="zh-hans"
-                        formaction="{% url 'set_language' %}?next={{ NEXT_ZH|urlencode }}"
-                        class="editorial-language-option {% if CURRENT_LANGUAGE == 'zh-hans' %}is-active{% endif %}"
-                        lang="zh-Hans"
-                        aria-pressed="{% if CURRENT_LANGUAGE == 'zh-hans' %}true{% else %}false{% endif %}">中文</button>
-                <button type="submit"
-                        name="language"
-                        value="en"
-                        formaction="{% url 'set_language' %}?next={{ NEXT_EN|urlencode }}"
-                        class="editorial-language-option {% if CURRENT_LANGUAGE == 'en' %}is-active{% endif %}"
-                        lang="en"
-                        aria-pressed="{% if CURRENT_LANGUAGE == 'en' %}true{% else %}false{% endif %}">EN</button>
-            </form>
-
-            <button type="button"
-                    class="flex size-9 items-center justify-center rounded-lg text-primary-600 transition-colors hover:bg-secondary lg:hidden"
-                    @click="$store.nav.mobileOpen = !$store.nav.mobileOpen"
-                    :aria-expanded="$store.nav.mobileOpen.toString()"
-                    aria-controls="mobile-nav"
-                    aria-label="{% trans 'Menu' %}">
-                <svg x-show="!$store.nav.mobileOpen" class="size-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
-                </svg>
-                <svg x-show="$store.nav.mobileOpen" class="size-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-cloak>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-                </svg>
-            </button>
-        </div>
-    </div>
-
-    <nav id="mobile-nav"
-         aria-label="{% trans 'Mobile' %}"
-         x-show="$store.nav.mobileOpen"
-         x-transition
-         class="border-t border-border/40 bg-background/95 px-4 py-3 backdrop-blur-md lg:hidden"
-         x-cloak>
-        <div class="mx-auto flex max-w-container-max flex-col gap-1">
-            <form action="{% url 'search' %}" method="get" class="mb-2 flex items-center gap-2 rounded-lg bg-secondary px-3 py-2">
-                <input name="q" type="search" placeholder="{% trans 'Search tech briefs/news...' %}" aria-label="{% trans 'Search tech briefs and AI news' %}" class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"/>
-                <svg class="size-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                </svg>
-            </form>
-            <a href="{% url 'blog:index' %}" @click="$store.nav.mobileOpen = false" class="editorial-mobile-link">{% trans 'Tech Briefs' %}</a>
-            <a href="{% url 'blog:news' %}" @click="$store.nav.mobileOpen = false" class="editorial-mobile-link">{% trans 'AI News' %}</a>
-            <form action="{% url 'set_language' %}" method="post" class="mt-2 flex items-center gap-3 rounded-lg bg-secondary px-3 py-2" aria-label="{% trans 'Language' %}">
-                {% csrf_token %}
-                <span class="inline-flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                    <svg class="size-4" aria-hidden="true" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 21a9 9 0 100-18 9 9 0 000 18zm0 0c2.2 0 4-4.03 4-9s-1.8-9-4-9-4 4.03-4 9 1.8 9 4 9zM3.6 9h16.8M3.6 15h16.8"/>
+            <div class="flex items-center gap-2.5">
+                <form action="{% url 'search' %}" method="get"
+                      class="hidden h-9 w-52 items-center gap-2 rounded-xl border border-border bg-secondary px-3 transition-all duration-200 focus-within:w-64 focus-within:border-primary-500 focus-within:bg-card sm:flex">
+                    <svg class="size-4 shrink-0 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
                     </svg>
-                    {% trans 'Language' %}
-                </span>
-                {% get_current_language as CURRENT_LANGUAGE %}
-                {% localized_next_url 'zh-hans' as MOBILE_NEXT_ZH %}
-                {% localized_next_url 'en' as MOBILE_NEXT_EN %}
-                <div class="editorial-language-switcher ml-auto">
-                    <button type="submit"
-                            name="language"
-                            value="zh-hans"
-                            formaction="{% url 'set_language' %}?next={{ MOBILE_NEXT_ZH|urlencode }}"
-                            class="editorial-language-option {% if CURRENT_LANGUAGE == 'zh-hans' %}is-active{% endif %}"
-                            lang="zh-Hans"
-                            aria-pressed="{% if CURRENT_LANGUAGE == 'zh-hans' %}true{% else %}false{% endif %}">中文</button>
-                    <button type="submit"
-                            name="language"
-                            value="en"
-                            formaction="{% url 'set_language' %}?next={{ MOBILE_NEXT_EN|urlencode }}"
-                            class="editorial-language-option {% if CURRENT_LANGUAGE == 'en' %}is-active{% endif %}"
-                            lang="en"
-                            aria-pressed="{% if CURRENT_LANGUAGE == 'en' %}true{% else %}false{% endif %}">English</button>
-                </div>
-            </form>
+                    <input id="header-search-input"
+                           name="q"
+                           type="search"
+                           placeholder="搜索技术摘要/新闻..."
+                           aria-label="搜索技术摘要与 AI 新闻"
+                           class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-[13px] text-foreground placeholder:text-muted-foreground focus:outline-none"/>
+                    <kbd class="hidden rounded border border-border bg-card px-1.5 py-0.5 font-mono text-[10px] text-muted-foreground md:inline-block">⌘K</kbd>
+                </form>
+
+                <button type="button"
+                        class="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:border-primary-500/40 hover:bg-secondary hover:text-primary-600"
+                        @click="window.themeManager && window.themeManager.toggle()"
+                        aria-label="切换浅色或深色模式"
+                        title="切换明暗主题">
+                    <svg class="size-[18px] theme-icon-moon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>
+                    </svg>
+                    <svg class="size-[18px] theme-icon-sun" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 8a4 4 0 100 8 4 4 0 000-8z"/>
+                    </svg>
+                </button>
+
+                <button type="button"
+                        class="flex size-9 items-center justify-center rounded-xl border border-border bg-card text-foreground transition-colors hover:bg-secondary lg:hidden"
+                        @click="$store.nav.mobileOpen = !$store.nav.mobileOpen"
+                        :aria-expanded="$store.nav.mobileOpen.toString()"
+                        aria-controls="mobile-nav"
+                        aria-label="展开导航菜单">
+                    <svg x-show="!$store.nav.mobileOpen" class="size-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+                    <svg x-show="$store.nav.mobileOpen" class="size-[19px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" x-cloak>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
         </div>
-    </nav>
-</header>
+
+        <nav id="mobile-nav"
+             aria-label="移动端导航"
+             x-show="$store.nav.mobileOpen"
+             x-transition
+             class="border-t border-border py-3 lg:hidden"
+             x-cloak>
+            <div class="flex flex-col gap-1">
+                <form action="{% url 'search' %}" method="get" class="mb-2 flex items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2">
+                    <input name="q" type="search" placeholder="搜索技术摘要/新闻..." aria-label="搜索技术摘要与 AI 新闻" class="min-w-0 flex-1 appearance-none border-0 bg-transparent p-0 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"/>
+                    <svg class="size-4 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </form>
+                <a href="{% url 'blog:index' %}" @click="$store.nav.mobileOpen = false" class="editorial-mobile-link">技术摘要</a>
+                <a href="{% url 'blog:news' %}" @click="$store.nav.mobileOpen = false" class="editorial-mobile-link">AI 新闻</a>
+            </div>
+        </nav>
+    </header>
+</div>
 
 <script>
 document.addEventListener('alpine:init', () => {

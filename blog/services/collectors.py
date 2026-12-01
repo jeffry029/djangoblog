@@ -20,6 +20,12 @@ from django.db.models import Q
 from django.utils import timezone
 
 from blog.models import Article, Category, NewsItem, Tag
+from blog.services.bilingual import (
+    clean_english_body_leakage,
+    extract_json_object,
+    looks_like_malformed_json_payload,
+    split_stacked_bilingual_markdown,
+)
 from djangoblog.indexnow import notify_indexnow_articles
 from djangoblog.utils import cache, sanitize_html
 
@@ -404,8 +410,17 @@ def collect_aihot_news(limit=30, hours=None):
             )
             result.failed += 1
 
-    cache.clear()
+    _invalidate_content_caches()
     return result
+
+
+def _invalidate_content_caches():
+    try:
+        from plugins.view_count.plugin import flush_pending_view_counts
+        flush_pending_view_counts()
+    except Exception:
+        pass
+    cache.clear()
 
 
 def parse_feed_entries(xml_text, source_url):
@@ -502,8 +517,22 @@ def collect_tech_articles(limit=5, feeds=None, hours=None):
             )
             result.failed += 1
 
-    cache.clear()
+    _invalidate_content_caches()
     return result
+
+
+def _create_openai_client(api_key):
+    from openai import OpenAI
+
+    user_agent = (
+        os.environ.get('OPENAI_USER_AGENT', DEFAULT_LLM_USER_AGENT).strip()
+        or DEFAULT_LLM_USER_AGENT
+    )
+    return OpenAI(
+        api_key=api_key,
+        base_url=os.environ.get('OPENAI_BASE_URL') or None,
+        default_headers={'User-Agent': user_agent},
+    )
 
 
 def rewrite_article(entry):
@@ -512,16 +541,7 @@ def rewrite_article(entry):
         return ''
 
     try:
-        from openai import OpenAI
-        user_agent = (
-            os.environ.get('OPENAI_USER_AGENT', DEFAULT_LLM_USER_AGENT).strip()
-            or DEFAULT_LLM_USER_AGENT
-        )
-        client = OpenAI(
-            api_key=api_key,
-            base_url=os.environ.get('OPENAI_BASE_URL') or None,
-            default_headers={'User-Agent': user_agent},
-        )
+        client = _create_openai_client(api_key)
         response = client.chat.completions.create(
             model=os.environ.get('BLOG_LLM_MODEL', 'gpt-4o-mini'),
             messages=[
@@ -534,19 +554,16 @@ def rewrite_article(entry):
                     'content': (
                         f"来源标题：{entry['title']}\n"
                         f"来源摘要：{entry['summary']}\n\n"
-                        "请输出一个 JSON 对象，不要输出 Markdown fence。字段必须为：\n"
+                        "请严格只输出一个合法 JSON 对象，不要输出 Markdown fence 或额外说明文字。字段必须为：\n"
                         "- title_zh: 中文标题\n"
-                        "- body_zh: 完整中文 Markdown 正文\n"
-                        "- title_en: English title\n"
-                        "- body_en: Complete English Markdown body\n"
-                        "- seo_description_en: English SEO summary within 160 characters\n\n"
-                        "中文正文仍需符合 skill 要求，必须包含至少一个和主题相关、可复制运行或改造的代码/命令/YAML 示例。"
-                        "英文正文应表达同一篇文章的英文版本，不要逐字僵硬翻译。"
-                        "不要包含原文链接，发布流水线会追加来源链接。"
+                        "- body_zh: 完整中文 Markdown 正文\n\n"
+                        "中文正文必须符合 skill 要求，包含至少一个和主题相关、可复制运行或改造的代码/命令/YAML 示例。\n"
+                        "不要输出英文译文，也不要在正文里拼接英文版内容；不要包含原文链接，发布流水线会追加来源链接。"
                     )
                 },
             ],
             temperature=0.4,
+            timeout=float(os.environ.get('OPENAI_TIMEOUT', '60')),
         )
         if getattr(response, 'usage', None):
             logger.info(
@@ -567,31 +584,92 @@ def rewrite_article(entry):
         return {}
 
 
+def translate_article_to_english(title_zh, body_zh):
+    """Translate an existing Chinese Markdown article to English without rewriting Chinese."""
+    api_key = os.environ.get('OPENAI_API_KEY')
+    if not api_key:
+        return {}
+
+    clean_body = strip_source_link_lines(body_zh or '')
+    if not clean_body:
+        return {}
+
+    try:
+        client = _create_openai_client(api_key)
+        response = client.chat.completions.create(
+            model=os.environ.get('BLOG_LLM_MODEL', 'gpt-4o-mini'),
+            messages=[
+                {
+                    'role': 'system',
+                    'content': (
+                        'You are a bilingual technical editor. Translate Chinese Markdown technical articles '
+                        'into natural, idiomatic developer English. Keep all fenced code blocks, commands, '
+                        'YAML, inline code, URLs, and Markdown heading structure intact. Output valid JSON only.'
+                    ),
+                },
+                {
+                    'role': 'user',
+                    'content': (
+                        f"中文标题：{title_zh}\n\n"
+                        f"中文正文（Markdown）：\n{clean_body}\n\n"
+                        "请输出一个合法 JSON 对象（不要输出 Markdown fence 或额外文字），字段必须为：\n"
+                        "- title_en: Natural English title\n"
+                        "- body_en: Complete English Markdown translation (do NOT include Chinese text or source link lines)\n"
+                        "- seo_description_en: English SEO summary within 160 characters"
+                    ),
+                },
+            ],
+            temperature=0.2,
+            timeout=float(os.environ.get('OPENAI_TIMEOUT', '60')),
+        )
+        raw = (response.choices[0].message.content or '').strip()
+        data = extract_json_object(raw)
+        if not data:
+            logger.warning('Discarding non-JSON translation response for %s', title_zh)
+            return {}
+        title_en = normalize_text(data.get('title_en') or '')[:200]
+        body_en = clean_english_body_leakage(strip_source_link_lines(data.get('body_en') or ''))
+        if title_en:
+            body_en = strip_leading_markdown_title(body_en, title_en)
+        seo_description_en = normalize_text(data.get('seo_description_en') or '')[:300]
+        if not title_en or not body_en:
+            return {}
+        return {
+            'title_en': title_en,
+            'body_en': body_en,
+            'seo_description_en': seo_description_en,
+        }
+    except Exception as error:
+        logger.error(
+            'Failed to translate article %s: %s',
+            title_zh,
+            summarize_exception(error),
+            exc_info=should_log_collector_tracebacks(),
+        )
+        return {}
+
+
 def parse_rewritten_article(content):
     raw = (content or '').strip()
     if not raw:
         return {}
-    if raw.startswith('```'):
-        raw = re.sub(r'^```(?:json)?\s*', '', raw, flags=re.I)
-        raw = re.sub(r'\s*```$', '', raw).strip()
+    cleaned = raw
+    if cleaned.startswith('```'):
+        cleaned = re.sub(r'^```(?:json)?\s*', '', cleaned, flags=re.I)
+        cleaned = re.sub(r'\s*```$', '', cleaned).strip()
     try:
-        data = json.loads(raw)
+        data = json.loads(cleaned)
     except json.JSONDecodeError:
+        extracted = extract_json_object(cleaned)
+        if extracted is not None:
+            return normalize_rewritten_article(extracted)
         # The collector asks for a JSON object. A malformed object usually means
         # an unescaped quote in generated code; publishing it as Markdown exposes
         # the whole broken payload to readers.
-        if raw.startswith('{'):
+        if looks_like_malformed_json_payload(cleaned):
             logger.warning('Discarding malformed JSON response from article writer')
             return {}
-        title = extract_markdown_title(raw)
-        body = strip_leading_markdown_title(raw, title) if title else raw
-        return {
-            'title_zh': title,
-            'body_zh': body,
-            'title_en': '',
-            'body_en': '',
-            'seo_description_en': '',
-        }
+        return normalize_rewritten_article(cleaned)
     return normalize_rewritten_article(data)
 
 
@@ -599,30 +677,49 @@ def normalize_rewritten_article(rewritten):
     if isinstance(rewritten, str):
         title = extract_markdown_title(rewritten)
         body = strip_leading_markdown_title(rewritten, title) if title else rewritten
+        split_result = split_stacked_bilingual_markdown(body)
+        en_body = clean_english_body_leakage(split_result.en_body) if split_result.was_stacked else ''
+        en_title = split_result.en_title if split_result.was_stacked else ''
         return {
             'title_zh': title,
-            'body_zh': body,
-            'title_en': '',
-            'body_en': '',
+            'body_zh': split_result.zh_body,
+            'title_en': normalize_text(en_title),
+            'body_en': en_body,
             'seo_description_en': '',
         }
     if not isinstance(rewritten, dict):
         return {}
+
+    body_zh = (rewritten.get('body_zh') or rewritten.get('body') or '').strip()
+    title_zh = normalize_text(rewritten.get('title_zh') or rewritten.get('title') or '')
+    title_en = normalize_text(rewritten.get('title_en') or '')
+    body_en = (rewritten.get('body_en') or '').strip()
+
+    split_result = split_stacked_bilingual_markdown(body_zh)
+    if split_result.was_stacked:
+        body_zh = split_result.zh_body
+        if not body_en and split_result.en_body:
+            body_en = split_result.en_body
+        if not title_en and split_result.en_title:
+            title_en = normalize_text(split_result.en_title)
+
+    body_en = clean_english_body_leakage(body_en)
     return {
-        'title_zh': normalize_text(rewritten.get('title_zh') or rewritten.get('title') or ''),
-        'body_zh': (rewritten.get('body_zh') or rewritten.get('body') or '').strip(),
-        'title_en': normalize_text(rewritten.get('title_en') or ''),
-        'body_en': (rewritten.get('body_en') or '').strip(),
+        'title_zh': title_zh,
+        'body_zh': body_zh,
+        'title_en': title_en,
+        'body_en': body_en,
         'seo_description_en': normalize_text(rewritten.get('seo_description_en') or '')[:300],
     }
 
 
 def is_publishable_rewrite(rewritten):
     normalized = normalize_rewritten_article(rewritten)
-    title = normalized.get('title_zh') or extract_markdown_title(
-        normalized.get('body_zh') or ''
-    )
-    body = strip_source_link_lines(normalized.get('body_zh') or '')
+    raw_body = normalized.get('body_zh') or ''
+    if looks_like_malformed_json_payload(raw_body):
+        return False
+    title = normalized.get('title_zh') or extract_markdown_title(raw_body)
+    body = strip_source_link_lines(raw_body)
     body = strip_leading_markdown_title(body, title)
 
     return bool(
@@ -646,17 +743,10 @@ def publish_rewritten_article(entry, rewritten):
     body = strip_source_link_lines(rewritten['body_zh'])
     title = rewritten.get('title_zh') or extract_markdown_title(body) or entry['title']
     body = strip_leading_markdown_title(body, title)
-    body_en = strip_source_link_lines(rewritten.get('body_en') or '')
-    title_en = rewritten.get('title_en') or extract_markdown_title(body_en)
-    if title_en:
-        body_en = strip_leading_markdown_title(body_en, title_en)
     pub_time = clamp_future_pub_time(normalize_model_datetime(entry['published_at']))
     article = Article.objects.create(
         title=title[:200],
         body=append_source_link(body, entry['url']),
-        title_en=title_en[:200],
-        body_en=body_en,
-        seo_description_en=rewritten.get('seo_description_en', ''),
         pub_time=pub_time or timezone.now(),
         status='p',
         type='a',

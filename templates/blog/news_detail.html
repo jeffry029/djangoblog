@@ -1,6 +1,5 @@
 {% extends 'share_layout/base.html' %}
 {% load blog_tags %}
-{% load i18n %}
 
 {% block header %}
     <title>{{ seo_title|default:SITE_NAME }}</title>
@@ -10,46 +9,53 @@
 {% endblock %}
 
 {% block content %}
-    <div class="editorial-shell mx-auto grid max-w-container-max grid-cols-1 gap-6 px-4 pb-20 pt-24 md:px-8 lg:grid-cols-12 lg:gap-8">
+    <div id="main" class="editorial-shell mx-auto grid max-w-container-max grid-cols-1 gap-8 px-4 pb-20 pt-8 md:px-8 lg:grid-cols-12">
         <main class="min-w-0 lg:col-span-8">
-            <article class="editorial-detail-card rounded-lg border border-border/40 bg-card p-6 shadow-card md:p-8">
-                <a href="{% url 'blog:news' %}" class="mb-6 inline-flex items-center gap-2 text-[13px] font-semibold text-muted-foreground transition-colors hover:text-primary-600">
+            <article data-article-detail="true" class="editorial-detail-card p-6 md:p-9">
+                <a href="{% url 'blog:news' %}" class="mb-5 inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-3 py-1 text-[12.5px] font-semibold text-muted-foreground transition-colors hover:border-primary-500/40 hover:text-primary-600">
                     <span aria-hidden="true">&larr;</span>
-                    {% trans 'AI News' %}
+                    返回 AI 新闻
                 </a>
 
-                <h1 class="m-0 mb-6 font-headline text-[32px] font-bold leading-tight text-primary-600 md:text-4xl">
+                <h1 class="m-0 mb-5 font-headline text-[26px] font-bold leading-snug tracking-tight text-foreground md:text-[32px]">
                     {{ news_item.title }}
                 </h1>
 
                 {% if news_item.published_at %}
-                    <div class="mb-8 flex flex-wrap items-center gap-4">
-                        <span class="inline-flex items-center gap-1 text-[13px] font-medium text-muted-foreground">
-                            <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <div class="mb-7 flex flex-wrap items-center gap-4 border-b border-border pb-5">
+                        <span class="inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground">
+                            <svg class="size-4 text-muted-foreground/80" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                             </svg>
-                        <time datetime="{{ news_item.published_at|date:'c' }}">{{ news_item.published_at|date:"Y-m-d H:i" }}</time>
+                            <time datetime="{{ news_item.published_at|date:'c' }}">{{ news_item.published_at|date:"Y-m-d H:i" }}</time>
                         </span>
                     </div>
                 {% endif %}
 
-                <section class="mb-8 rounded-lg border border-primary-600/15 bg-secondary/50 p-4">
-                    <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] font-medium text-muted-foreground">
-                        <span>{% trans 'Source' %}: {{ news_item.source_name|default:news_item.get_source_display }}</span>
-                        {% if news_item.summary %}<span>{% trans 'AI summary' %}</span>{% endif %}
-                        {% if news_item.get_original_url %}
-                            <a href="{{ news_item.get_original_url }}" target="_blank" rel="noopener nofollow" class="text-primary-600 hover:underline">
-                                {% trans 'Original link' %}
-                            </a>
+                <section class="mb-7 rounded-r-xl border border-border border-l-4 border-l-primary-600 bg-secondary/60 p-4">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[12.5px] font-medium text-muted-foreground">
+                        <span class="inline-flex items-center gap-1.5 font-semibold text-foreground">
+                            <span class="size-1.5 rounded-full bg-primary-600"></span>
+                            来源: {{ news_item.source_name|default:news_item.get_source_display }}
+                        </span>
+                        {% if news_item.summary %}
+                            <span class="rounded-full bg-primary-600/10 px-2 py-0.5 text-[11px] font-semibold text-primary-600">AI 快讯摘要</span>
                         {% endif %}
-                        {% if news_item.get_aihot_url %}
-                            <a href="{{ news_item.get_aihot_url }}" target="_blank" rel="noopener nofollow" class="text-primary-600 hover:underline">
-                                AI HOT
-                            </a>
-                        {% endif %}
+                        <span class="ml-auto flex flex-wrap items-center gap-3">
+                            {% if news_item.get_original_url %}
+                                <a href="{{ news_item.get_original_url }}" target="_blank" rel="noopener nofollow" class="font-semibold text-primary-600 hover:underline">
+                                    查看原文 &rarr;
+                                </a>
+                            {% endif %}
+                            {% if news_item.get_aihot_url %}
+                                <a href="{{ news_item.get_aihot_url }}" target="_blank" rel="noopener nofollow" class="font-semibold text-primary-600 hover:underline">
+                                    AI HOT
+                                </a>
+                            {% endif %}
+                        </span>
                     </div>
                     {% if news_item.summary %}
-                        <p class="mt-3 mb-0 text-sm leading-6 text-foreground">{{ news_item.summary }}</p>
+                        <p class="mt-2.5 mb-0 text-[14px] leading-relaxed text-foreground">{{ news_item.summary }}</p>
                     {% endif %}
                 </section>
 
@@ -62,9 +68,9 @@
                 {% endif %}
 
                 {% if news_item.tags %}
-                    <div class="mt-8 flex flex-wrap gap-2 border-t border-border/30 pt-6">
+                    <div class="mt-9 flex flex-wrap gap-2 border-t border-border pt-6">
                         {% for tag in news_item.tags|news_tags %}
-                            {% if tag %}<span class="editorial-tag">{{ tag }}</span>{% endif %}
+                            {% if tag %}<span class="editorial-tag"># {{ tag }}</span>{% endif %}
                         {% endfor %}
                     </div>
                 {% endif %}
@@ -72,7 +78,7 @@
         </main>
 
         <aside class="editorial-sidebar lg:col-span-4">
-            <div class="space-y-6 lg:sticky lg:top-24">
+            <div class="space-y-5 lg:sticky lg:top-24">
                 {% load_sidebar user "p" %}
             </div>
         </aside>

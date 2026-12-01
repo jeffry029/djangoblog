@@ -1,14 +1,33 @@
 {% load blog_tags %}
-{% load i18n %}
 
-<article id="post-{{ article.pk }}" class="editorial-article-card group">
+<article id="post-{{ article.pk }}" class="editorial-article-card {% if is_lead %}is-lead{% endif %} group">
     {% article_source_name article as source_name %}
     <div class="flex flex-col gap-3">
-        <h2 class="m-0 font-headline text-[21px] font-semibold leading-snug text-primary-600 transition-colors group-hover:text-primary-500 md:text-[24px]">
+        <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-[12px] font-medium text-muted-foreground">
+            {% if is_lead %}
+                <span class="rounded-full bg-primary-600/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary-600">精选头条</span>
+            {% endif %}
+            {% if article.article_order > 0 %}
+                <span class="rounded-full border border-primary-500/30 bg-primary-600/10 px-2 py-0.5 text-[11px] font-semibold text-primary-600">置顶</span>
+            {% endif %}
+            {% if article.category %}
+                <a href="{{ article.category.get_absolute_url }}" class="font-semibold text-foreground/80 hover:text-primary-600">{{ article.category.get_name }}</a>
+                <span aria-hidden="true">&middot;</span>
+            {% endif %}
+            <time datetime="{{ article.pub_time|date:'c' }}">{{ article.pub_time|date:"Y-m-d" }}</time>
+            <span aria-hidden="true">&middot;</span>
+            <span>来源: {{ source_name }}</span>
+            <span class="ml-auto inline-flex items-center gap-1 text-muted-foreground">
+                <svg class="size-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                </svg>
+                {{ article.views }}
+            </span>
+        </div>
+
+        <h2 class="m-0 font-headline {% if is_lead %}text-[22px] md:text-[25px]{% else %}text-[19px] md:text-[21px]{% endif %} font-bold leading-snug tracking-tight text-foreground transition-colors group-hover:text-primary-600">
             <a href="{{ article.get_absolute_url }}" rel="bookmark" class="text-current hover:text-current">
-                {% if article.article_order > 0 %}
-                    <span class="mr-1 align-middle text-[13px] font-semibold text-primary-500">{% trans 'Pinned' %}</span>
-                {% endif %}
                 {% if query %}
                     {{ article.get_title|highlight_search_term:query }}
                 {% else %}
@@ -17,33 +36,24 @@
             </a>
         </h2>
 
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2 text-[13px] font-medium text-muted-foreground">
-            <time datetime="{{ article.pub_time|date:'c' }}">{{ article.pub_time|date:"Y-m-d" }}</time>
-            <span>{% trans 'Source' %}: {{ source_name }}</span>
-            <span class="inline-flex items-center gap-1">
-                <svg class="size-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
-                </svg>
-                {{ article.views }}
-            </span>
-        </div>
-
         {% if isindex %}
-            <div class="editorial-excerpt text-[15px] leading-7 text-muted-foreground">
+            <div class="editorial-excerpt text-[14.5px] leading-relaxed text-muted-foreground">
                 {% article_summary_text article %}
             </div>
         {% endif %}
 
-        <div class="mt-2 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-wrap gap-2">
+        <div class="mt-1 flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap gap-1.5">
                 {% for tag in article.tags.all|slice:":3" %}
                     <a href="{{ tag.get_absolute_url }}" class="editorial-tag"># {{ tag.get_name }}</a>
                 {% endfor %}
             </div>
 
-            <a href="{{ article.get_absolute_url }}" class="editorial-read-more">
-                {% trans 'Read full article' %}
+            <a href="{{ article.get_absolute_url }}" class="editorial-read-more shrink-0">
+                阅读全文
+                <svg class="size-3.5 transition-transform duration-200 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
+                </svg>
             </a>
         </div>
     </div>

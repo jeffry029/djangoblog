@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.db.models import F
 from django.urls import reverse
 from django.utils.timezone import now
 from django.utils import translation
@@ -160,35 +161,27 @@ class Article(BaseModel):
 
     @staticmethod
     def _is_english_language(language_code=None):
-        language_code = language_code or translation.get_language() or settings.LANGUAGE_CODE
-        return language_code.lower().startswith('en')
+        return False
 
     @staticmethod
     def _clean_localized_value(value):
         return (value or '').strip()
 
     def has_english_content(self):
-        return bool(self._clean_localized_value(self.title_en) and self._clean_localized_value(self.body_en))
+        return False
 
     def get_title(self, language_code=None):
-        if self._is_english_language(language_code):
-            title = self._clean_localized_value(self.title_en)
-            if title:
-                return title
         return self.title
 
     def get_body(self, language_code=None):
-        if self._is_english_language(language_code):
-            body = self._clean_localized_value(self.body_en)
-            if body:
-                return body
+        from blog.services.bilingual import split_stacked_bilingual_markdown
+
+        split_result = split_stacked_bilingual_markdown(self.body)
+        if split_result.was_stacked:
+            return split_result.zh_body
         return self.body
 
     def get_seo_description(self, language_code=None):
-        if self._is_english_language(language_code):
-            description = self._clean_localized_value(self.seo_description_en)
-            if description:
-                return description
         return ''
 
     @cache_decorator(CacheTimeout.HOUR_10)
@@ -201,9 +194,10 @@ class Article(BaseModel):
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
 
-    def viewed(self):
-        self.views += 1
-        self.save(update_fields=['views'])
+    def viewed(self, increment=1):
+        delta = max(1, int(increment))
+        Article.objects.filter(pk=self.pk).update(views=F('views') + delta)
+        self.views = (self.views or 0) + delta
 
     def comment_list(self):
         cache_key = CacheKey.ARTICLE_COMMENTS.format(article_id=self.id)
@@ -271,18 +265,13 @@ class Category(BaseModel):
 
     @staticmethod
     def _is_english_language(language_code=None):
-        language_code = language_code or translation.get_language() or settings.LANGUAGE_CODE
-        return language_code.lower().startswith('en')
+        return False
 
     @staticmethod
     def _clean_localized_value(value):
         return (value or '').strip()
 
     def get_name(self, language_code=None):
-        if self._is_english_language(language_code):
-            name = self._clean_localized_value(self.name_en)
-            if name:
-                return name
         return self.name
 
     @cache_decorator(CacheTimeout.HOUR_10)
@@ -333,11 +322,6 @@ class Tag(BaseModel):
         return self.name
 
     def get_name(self, language_code=None):
-        language_code = language_code or translation.get_language() or settings.LANGUAGE_CODE
-        if language_code.lower().startswith('en'):
-            name = (self.name_en or '').strip()
-            if name:
-                return name
         return self.name
 
     def get_absolute_url(self):
@@ -591,32 +575,19 @@ class BlogSettings(models.Model):
 
     @staticmethod
     def _is_english_language(language_code=None):
-        language_code = language_code or translation.get_language() or settings.LANGUAGE_CODE
-        return language_code.lower().startswith('en')
+        return False
 
     @staticmethod
     def _clean_localized_value(value):
         return (value or '').strip()
 
     def get_site_name(self, language_code=None):
-        if self._is_english_language(language_code):
-            site_name = self._clean_localized_value(self.site_name_en)
-            if site_name:
-                return site_name
         return self.site_name
 
     def get_site_description(self, language_code=None):
-        if self._is_english_language(language_code):
-            description = self._clean_localized_value(self.site_description_en)
-            if description:
-                return description
         return self.site_description
 
     def get_site_seo_description(self, language_code=None):
-        if self._is_english_language(language_code):
-            description = self._clean_localized_value(self.site_seo_description_en)
-            if description:
-                return description
         return self.site_seo_description
 
     def clean(self):
